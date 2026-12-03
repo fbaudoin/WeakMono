@@ -1,8 +1,8 @@
 import WeakMono.Basic
 
 /-!
-Statement supplement for the 25 November 2026 weighted-graphs draft.
-Run with `lake env lean WeakMonoDraftCertificates.lean` in the WeakMono project.
+Supplementary certificates for the 25 November 2026 manuscript.
+`lake build` checks these certificates through the `WeakMono` library.
 -/
 
 open scoped ENNReal NNReal Real
@@ -24,10 +24,6 @@ private theorem vol_ne_top_of_connected (hconn : G.Connected) (x : V) (r : ℝ) 
   · exact (hceil (hy.trans (Nat.le_ceil r))).elim
   · exact zero_le
   · exact le_rfl
-
-/-- The ball critical exponent with the paper's convention `inf ∅ = +∞`. -/
-noncomputable def draftCritB (p : ℝ) : EReal :=
-  sInf ((fun α : ℝ => (α : EReal)) '' {α : ℝ | 0 ≤ α ∧ G.BallAdmissible p α})
 
 /- The cutoff argument in Basic only uses the volume upper bound to show
 that a ball has finite mass. Local finiteness supplies this directly. -/
@@ -168,9 +164,9 @@ theorem draft_critical_cutoffs (hconn : G.Connected) {df : ℝ} (hdf : 0 < df)
       (∀ x, f x ≠ 0 → x ∈ S) ∧ ∑ x ∈ S, (G.m x : ℝ) ≤ C * R ^ df ∧
       c * R ^ df ≤ ∑ x ∈ S, |f x| ^ p * (G.m x : ℝ) ∧
       G.gradNorm p f ≤ ENNReal.ofReal (C * R ^ (df / p - σ))) :
-    (σ : EReal) ≤ G.draftCritB p := by
-  apply le_sInf
-  rintro _ ⟨α, ⟨_, hα⟩, rfl⟩
+    (σ : EReal) ≤ G.critB p := by
+  apply G.le_critB
+  intro α _ hα
   exact EReal.coe_le_coe (G.admissible_ge_of_cutoffs hconn hdf hcV hVol hp hα hc hC hcut)
 
 /-- The walk-dimension restriction used for the product Sobolev exponent.
@@ -181,7 +177,7 @@ theorem draft_walk_dimension_le (hconn : G.Connected) [Nonempty V]
   have hp : (1 : ℝ) ≤ 2 := by norm_num
   have hle := G.critB_le (sigma_nonneg hp hSG.1) (G.ballAdmissible_sigma hconn hLB hSG hp)
   rw [(G.critical_two_and_limit hconn hLB hSG).2.1.2] at hle
-  unfold sigma at hle
+  simp only [EReal.coe_le_coe_iff, sigma] at hle
   linarith
 
 /-- Positivity of the denominator in the product Sobolev exponent outside the
@@ -228,15 +224,6 @@ theorem draft_heat_propP_one {p : ℝ} (hp : 1 ≤ p) : PropP G.m G.heatK p 1 :=
   refine ⟨1, fun f _ n _ => ?_⟩
   simpa [NH] using G.NH_mul_le hp n 1 f
 
-omit [DecidableEq V] in
-/-- The draft assigns `+∞` when no ball exponent is admissible. -/
-theorem draft_critB_eq_top_of_no_admissible {p : ℝ}
-    (h : ¬ ∃ α : ℝ, 0 ≤ α ∧ G.BallAdmissible p α) : G.draftCritB p = ⊤ := by
-  have hempty : {α : ℝ | 0 ≤ α ∧ G.BallAdmissible p α} = ∅ := by
-    apply Set.eq_empty_iff_forall_notMem.mpr
-    exact fun α hα => h ⟨α, hα⟩
-  simp [draftCritB, hempty]
-
 end WeakMono.WeightedGraph
 
 #print axioms WeakMono.WeightedGraph.draft_critical_cutoffs
@@ -244,4 +231,3 @@ end WeakMono.WeightedGraph
 #print axioms WeakMono.WeightedGraph.draft_product_sobolev_range
 #print axioms WeakMono.WeightedGraph.draft_product_sobolev
 #print axioms WeakMono.WeightedGraph.draft_heat_propP_one
-#print axioms WeakMono.WeightedGraph.draft_critB_eq_top_of_no_admissible

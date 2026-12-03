@@ -14,6 +14,8 @@ import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import Mathlib.Topology.Instances.EReal.Lemmas
+import Mathlib.Topology.Order.Monotone
 
 /-!
 # Weak monotonicity on weighted graphs — formalization skeleton
@@ -3216,15 +3218,13 @@ theorem NH_mul_le_sqrt_fin {p : ℝ} (hp : 2 < p) (hN : NPSSBound p) (f : V → 
     _ = _ := by
         rw [Real.sqrt_mul hp0.le, ← mul_assoc, ENNReal.ofReal_mul (by positivity)]
 
-/-- [T1 given T3] `lem:heat-p-ge-two-multiples`: `𝒩_{p,ns} ≤ A_p √n 𝒩_{p,s}` for `p > 2`. -/
-theorem NH_mul_le_sqrt {p : ℝ} (hp : 2 < p) (hN : NPSSBound p) :
-    ∃ A : ℝ≥0, ∀ f : V → ℝ, MemEllp G.m p f → ∀ n s : ℕ, 1 ≤ s →
-      G.NH p (n * s) f ≤ A * ENNReal.ofReal (Real.sqrt n) * G.NH p s f := by
+/-- The multiples estimate for `p > 2` with its graph-independent constant. -/
+private theorem NH_mul_le_sqrt_bound {p : ℝ} (hp : 2 < p) (hN : NPSSBound p)
+    (f : V → ℝ) (hf : MemEllp G.m p f) (n s : ℕ) :
+    G.NH p (n * s) f ≤
+      ENNReal.ofReal (16 * Real.sqrt p) * ENNReal.ofReal (Real.sqrt n) * G.NH p s f := by
   have hp0 : 0 < p := by linarith
   have hp1 : 1 ≤ p := by linarith
-  refine ⟨Real.toNNReal (16 * Real.sqrt p), fun f hf n s _ => ?_⟩
-  show G.NH p (n * s) f ≤
-    ENNReal.ofReal (16 * Real.sqrt p) * ENNReal.ofReal (Real.sqrt n) * G.NH p s f
   set K : ℝ≥0∞ := ENNReal.ofReal (16 * Real.sqrt p) * ENNReal.ofReal (Real.sqrt n) with hK
   have hKtop : K ≠ ⊤ := ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top
   have hsplit : ∀ (j : ℕ) (u v : V → ℝ),
@@ -3260,14 +3260,21 @@ theorem NH_mul_le_sqrt {p : ℝ} (hp : 2 < p) (hN : NPSSBound p) :
         rw [hδdef]
         exact add_le_add le_rfl ENNReal.mul_div_le
 
-/-- From a multiples estimate `𝒩_{p,ns} ≤ K n^α 𝒩_{p,s}` and `(LB)` to `(WM_{p,α})`
-(the argument with `n = ⌈r/s⌉` in the proof of `thm:HK-WM-p-ge-2`). -/
-theorem weakMonotone_of_multiples {p α : ℝ} (hp : 1 ≤ p) (hα : 0 ≤ α) {ε : ℝ≥0}
+/-- [T1 given T3] `lem:heat-p-ge-two-multiples`: `𝒩_{p,ns} ≤ A_p √n 𝒩_{p,s}` for `p > 2`. -/
+theorem NH_mul_le_sqrt {p : ℝ} (hp : 2 < p) (hN : NPSSBound p) :
+    ∃ A : ℝ≥0, ∀ f : V → ℝ, MemEllp G.m p f → ∀ n s : ℕ, 1 ≤ s →
+      G.NH p (n * s) f ≤ A * ENNReal.ofReal (Real.sqrt n) * G.NH p s f :=
+  ⟨(16 * Real.sqrt p).toNNReal, fun f hf n s _ => G.NH_mul_le_sqrt_bound hp hN f hf n s⟩
+
+/-- The multiples estimate and `(LB)` give a two-scale estimate with an explicit constant. -/
+private theorem weakMonotone_bound_of_multiples {p α : ℝ} (hp : 1 ≤ p) (hα : 0 ≤ α) {ε K : ℝ≥0}
     (hLB : G.DiagLB ε)
-    (hmult : ∃ K : ℝ≥0, ∀ f : V → ℝ, MemEllp G.m p f → ∀ n s : ℕ, 1 ≤ s →
-      G.NH p (n * s) f ≤ K * (n : ℝ≥0∞) ^ α * G.NH p s f) :
-    WeakMonotone G.m G.heatK p α := by
-  obtain ⟨K, hK⟩ := hmult
+    (hK : ∀ f : V → ℝ, MemEllp G.m p f → ∀ n s : ℕ, 1 ≤ s →
+      G.NH p (n * s) f ≤ K * (n : ℝ≥0∞) ^ α * G.NH p s f)
+    (f : V → ℝ) (hf : MemEllp G.m p f) (r s : ℕ) (hs : 1 ≤ s) (hsr : s ≤ r) :
+    (s : ℝ≥0∞) ^ α * G.NH p r f ≤
+      (((ε ^ (1 / p : ℝ))⁻¹ * (2 * K * 2 ^ α) : ℝ≥0) : ℝ≥0∞) *
+        (r : ℝ≥0∞) ^ α * G.NH p s f := by
   have hp0 : 0 < p := by linarith
   set c0 : ℝ≥0 := ε ^ (1 / p) with hc0
   have hc0pos : c0 ≠ 0 := by
@@ -3278,8 +3285,6 @@ theorem weakMonotone_of_multiples {p α : ℝ} (hp : 1 ≤ p) (hα : 0 ≤ α) {
   have hc0inv : ((c0⁻¹ : ℝ≥0) : ℝ≥0∞) * c0 = 1 := by
     rw [ENNReal.coe_inv hc0pos]
     exact ENNReal.inv_mul_cancel (by exact_mod_cast hc0pos) ENNReal.coe_ne_top
-  refine ⟨c0⁻¹ * (2 * K * 2 ^ α), fun f hf r s hs hsr => ?_⟩
-  show (s : ℝ≥0∞) ^ α * G.NH p r f ≤ _ * (r : ℝ≥0∞) ^ α * G.NH p s f
   have hs0 : 0 < s := hs
   have hdm := Nat.div_add_mod' (r + s - 1) s
   have hml := Nat.mod_lt (r + s - 1) hs0
@@ -3314,56 +3319,96 @@ theorem weakMonotone_of_multiples {p α : ℝ} (hp : 1 ≤ p) (hα : 0 ≤ α) {
         push_cast
         ring
 
-/-- Multiples estimate for `1 ≤ p ≤ 2`, from `prop:l2-identity`. -/
-theorem NH_multiples_small {p : ℝ} (hp1 : 1 ≤ p) (hp2 : p ≤ 2) :
-    ∃ K : ℝ≥0, ∀ f : V → ℝ, MemEllp G.m p f → ∀ n s : ℕ, 1 ≤ s →
-      G.NH p (n * s) f ≤ K * (n : ℝ≥0∞) ^ (1 / p) * G.NH p s f := by
-  refine ⟨1, fun f hf n s _ => ?_⟩
+/-- Two-scale weak monotonicity from a multiples estimate and `(LB)`. -/
+theorem weakMonotone_of_multiples {p α : ℝ} (hp : 1 ≤ p) (hα : 0 ≤ α) {ε : ℝ≥0}
+    (hLB : G.DiagLB ε)
+    (hmult : ∃ K : ℝ≥0, ∀ f : V → ℝ, MemEllp G.m p f → ∀ n s : ℕ, 1 ≤ s →
+      G.NH p (n * s) f ≤ K * (n : ℝ≥0∞) ^ α * G.NH p s f) :
+    WeakMonotone G.m G.heatK p α := by
+  obtain ⟨K, hK⟩ := hmult
+  exact ⟨_, G.weakMonotone_bound_of_multiples hp hα hLB hK⟩
+
+private theorem NH_multiples_small_bound {p : ℝ} (hp1 : 1 ≤ p) (hp2 : p ≤ 2)
+    (f : V → ℝ) (hf : MemEllp G.m p f) (n s : ℕ) :
+    G.NH p (n * s) f ≤ (n : ℝ≥0∞) ^ (1 / p) * G.NH p s f := by
   have hp0 : 0 < p := by linarith
   have hq : 0 ≤ 1 / p := (one_div_pos.mpr hp0).le
   have h := G.NH_mul_rpow_le hp1 hp2 n s f hf
   calc G.NH p (n * s) f = (G.NH p (n * s) f ^ p) ^ (1 / p) := by
         rw [← ENNReal.rpow_mul, mul_one_div_cancel hp0.ne', ENNReal.rpow_one]
     _ ≤ ((n : ℝ≥0∞) * G.NH p s f ^ p) ^ (1 / p) := ENNReal.rpow_le_rpow h hq
-    _ = ((1 : ℝ≥0) : ℝ≥0∞) * (n : ℝ≥0∞) ^ (1 / p) * G.NH p s f := by
+    _ = (n : ℝ≥0∞) ^ (1 / p) * G.NH p s f := by
         rw [ENNReal.mul_rpow_of_nonneg _ _ hq, ← ENNReal.rpow_mul (G.NH p s f),
-          mul_one_div_cancel hp0.ne', ENNReal.rpow_one, ENNReal.coe_one, one_mul]
+          mul_one_div_cancel hp0.ne', ENNReal.rpow_one]
+
+/-- Multiples estimate for `1 ≤ p ≤ 2`, from `prop:l2-identity`. -/
+theorem NH_multiples_small {p : ℝ} (hp1 : 1 ≤ p) (hp2 : p ≤ 2) :
+    ∃ K : ℝ≥0, ∀ f : V → ℝ, MemEllp G.m p f → ∀ n s : ℕ, 1 ≤ s →
+      G.NH p (n * s) f ≤ K * (n : ℝ≥0∞) ^ (1 / p) * G.NH p s f :=
+  ⟨1, fun f hf n s _ => by simpa using G.NH_multiples_small_bound hp1 hp2 f hf n s⟩
+
+private theorem NH_multiples_large_bound {p : ℝ} (hp : 2 < p) (hN : NPSSBound p)
+    (f : V → ℝ) (hf : MemEllp G.m p f) (n s : ℕ) :
+    G.NH p (n * s) f ≤ ENNReal.ofReal (16 * Real.sqrt p) * (n : ℝ≥0∞) ^ (1 / 2 : ℝ) *
+      G.NH p s f := by
+  have h := G.NH_mul_le_sqrt_bound hp hN f hf n s
+  rwa [Real.sqrt_eq_rpow (n : ℝ), ← ENNReal.ofReal_rpow_of_nonneg (Nat.cast_nonneg n) (by norm_num),
+    ENNReal.ofReal_natCast] at h
 
 /-- Multiples estimate for `p > 2`, from `lem:heat-p-ge-two-multiples`. -/
 theorem NH_multiples_large {p : ℝ} (hp : 2 < p) (hN : NPSSBound p) :
     ∃ K : ℝ≥0, ∀ f : V → ℝ, MemEllp G.m p f → ∀ n s : ℕ, 1 ≤ s →
-      G.NH p (n * s) f ≤ K * (n : ℝ≥0∞) ^ (1 / 2 : ℝ) * G.NH p s f := by
-  obtain ⟨A, hA⟩ := G.NH_mul_le_sqrt hp hN
-  refine ⟨A, fun f hf n s hs => (hA f hf n s hs).trans_eq ?_⟩
-  rw [Real.sqrt_eq_rpow, ← ENNReal.ofReal_rpow_of_nonneg (Nat.cast_nonneg n) (by norm_num),
-    ENNReal.ofReal_natCast]
+      G.NH p (n * s) f ≤ K * (n : ℝ≥0∞) ^ (1 / 2 : ℝ) * G.NH p s f :=
+  ⟨(16 * Real.sqrt p).toNNReal, fun f hf n s _ => G.NH_multiples_large_bound hp hN f hf n s⟩
 
-/-- Theorem A / `thm:HK-WM-p-ge-2`, weak monotonicity under `(LB)`. -/
+private theorem thmA_multiples_uniform {p : ℝ} (hp : 1 ≤ p) (hN : 2 < p → NPSSBound p) :
+    ∃ K : ℝ≥0, ∀ (W : Type) [DecidableEq W] (H : WeightedGraph W)
+      (f : W → ℝ), MemEllp H.m p f → ∀ n s : ℕ, 1 ≤ s →
+        H.NH p (n * s) f ≤ K * (n : ℝ≥0∞) ^ (1 / min p 2) * H.NH p s f := by
+  rcases le_or_gt p 2 with hp2 | hp2
+  · refine ⟨1, fun W _ H f hf n s _ => ?_⟩
+    simpa [min_eq_left hp2] using H.NH_multiples_small_bound hp hp2 f hf n s
+  · refine ⟨(16 * Real.sqrt p).toNNReal, fun W _ H f hf n s _ => ?_⟩
+    rw [min_eq_right hp2.le]
+    exact H.NH_multiples_large_bound hp2 (hN hp2) f hf n s
+
+/-- Theorem A under `(LB)`, with one constant for all graphs at fixed `p` and `ε`. -/
+theorem thmA_weakMonotone_uniform {p : ℝ} (hp : 1 ≤ p) (ε : ℝ≥0)
+    (hN : 2 < p → NPSSBound p) :
+    ∃ C : ℝ≥0, ∀ (W : Type) [DecidableEq W] (H : WeightedGraph W), H.DiagLB ε →
+      ∀ (f : W → ℝ), MemEllp H.m p f → ∀ r s : ℕ, 1 ≤ s → s ≤ r →
+        (s : ℝ≥0∞) ^ (1 / min p 2) * H.NH p r f ≤ C * (r : ℝ≥0∞) ^ (1 / min p 2) * H.NH p s f := by
+  have hp0 : 0 < p := by linarith
+  have hα : 0 ≤ 1 / min p 2 := (one_div_pos.mpr (lt_min hp0 (by norm_num))).le
+  obtain ⟨K, hK⟩ := thmA_multiples_uniform hp hN
+  exact ⟨_, fun W _ H hLB => H.weakMonotone_bound_of_multiples hp hα hLB (hK W H)⟩
+
+/-- Theorem A / `thm:HK-WM-p-ge-2`, weak monotonicity under `(LB)` on a fixed graph. -/
 theorem thmA_weakMonotone {p : ℝ} (hp : 1 ≤ p) {ε : ℝ≥0} (hLB : G.DiagLB ε)
     (hN : 2 < p → NPSSBound p) :
     WeakMonotone G.m G.heatK p (1 / min p 2) := by
-  rcases le_or_gt p 2 with hp2 | hp2
-  · rw [min_eq_left hp2]
-    exact G.weakMonotone_of_multiples hp (one_div_pos.mpr (by linarith)).le hLB
-      (G.NH_multiples_small hp hp2)
-  · rw [min_eq_right hp2.le]
-    exact G.weakMonotone_of_multiples hp (by norm_num) hLB (G.NH_multiples_large hp2 (hN hp2))
+  obtain ⟨C, hC⟩ := thmA_weakMonotone_uniform hp ε hN
+  exact ⟨C, hC V G hLB⟩
 
-/-- Theorem A / `thm:HK-WM-p-ge-2`, property `P(p, α)` without `(LB)`. -/
+/-- Theorem A without `(LB)`, with one constant for all graphs and all
+`α ≥ 1 / min p 2` at fixed `p`. -/
+theorem thmA_propP_uniform {p : ℝ} (hp : 1 ≤ p) (hN : 2 < p → NPSSBound p) :
+    ∃ C : ℝ≥0, ∀ (W : Type) [DecidableEq W] (H : WeightedGraph W)
+      (α : ℝ), 1 / min p 2 ≤ α → ∀ (f : W → ℝ), MemEllp H.m p f → ∀ r : ℕ, 1 ≤ r →
+        H.NH p r f ≤ C * (r : ℝ≥0∞) ^ α * H.NH p 1 f := by
+  obtain ⟨K, hK⟩ := thmA_multiples_uniform hp hN
+  refine ⟨K, fun W _ H α hα f hf r hr => ?_⟩
+  have hbase := hK W H f hf r 1 le_rfl
+  rw [mul_one] at hbase
+  refine hbase.trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left ?_ zero_le) zero_le)
+  exact ENNReal.rpow_le_rpow_of_exponent_le (by exact_mod_cast hr) hα
+
+/-- Theorem A / `thm:HK-WM-p-ge-2`, property `P(p, α)` without `(LB)` on a fixed graph. -/
 theorem thmA_propP {p α : ℝ} (hp : 1 ≤ p) (hα : 1 / min p 2 ≤ α)
     (hN : 2 < p → NPSSBound p) :
     PropP G.m G.heatK p α := by
-  have hmult : ∃ K : ℝ≥0, ∀ f : V → ℝ, MemEllp G.m p f → ∀ n s : ℕ, 1 ≤ s →
-      G.NH p (n * s) f ≤ K * (n : ℝ≥0∞) ^ (1 / min p 2) * G.NH p s f := by
-    rcases le_or_gt p 2 with hp2 | hp2
-    · rw [min_eq_left hp2]
-      exact G.NH_multiples_small hp hp2
-    · rw [min_eq_right hp2.le]
-      exact G.NH_multiples_large hp2 (hN hp2)
-  obtain ⟨K, hK⟩ := hmult
-  have base : PropP G.m G.heatK p (1 / min p 2) :=
-    ⟨K, fun f hf r _ => by simpa [NH] using hK f hf r 1 le_rfl⟩
-  exact base.mono hα
+  obtain ⟨C, hC⟩ := thmA_propP_uniform hp hN
+  exact ⟨C, hC V G α hα⟩
 
 /-! ### Section 4.2: the bridge operator -/
 
@@ -14604,8 +14649,34 @@ theorem heat_lower_half [Nonempty V] (hconn : G.Connected) {ε : ℝ≥0} (hLB :
 /-- The heat kernel critical exponent `α_p^H = inf {α ≥ 0 : P(p, α)}` (`def:critical-exponents`). -/
 noncomputable def critH (p : ℝ) : ℝ := sInf {α : ℝ | 0 ≤ α ∧ PropP G.m G.heatK p α}
 
-/-- The ball critical exponent `α_p^B`. -/
-noncomputable def critB (p : ℝ) : ℝ := sInf {a : ℝ | 0 ≤ a ∧ G.BallAdmissible p a}
+/-- The manuscript's ball critical exponent `α_p^B`, with `inf ∅ = +∞`. -/
+noncomputable def critB (p : ℝ) : EReal :=
+  sInf ((fun a : ℝ => (a : EReal)) '' {a : ℝ | 0 ≤ a ∧ G.BallAdmissible p a})
+
+/-- The real infimum of the ball admissibility set. Use `critB` for the empty-set convention. -/
+noncomputable def critBReal (p : ℝ) : ℝ := sInf {a : ℝ | 0 ≤ a ∧ G.BallAdmissible p a}
+
+omit [DecidableEq V] in
+theorem critB_eq_top_of_no_admissible {p : ℝ}
+    (h : ¬ ∃ a : ℝ, 0 ≤ a ∧ G.BallAdmissible p a) : G.critB p = ⊤ := by
+  have hempty : {a : ℝ | 0 ≤ a ∧ G.BallAdmissible p a} = ∅ :=
+    Set.eq_empty_iff_forall_notMem.mpr fun a ha => h ⟨a, ha⟩
+  simp [critB, hempty]
+
+omit [DecidableEq V] in
+theorem critB_eq_coe_critBReal {p : ℝ} (h : ∃ a : ℝ, 0 ≤ a ∧ G.BallAdmissible p a) :
+    G.critB p = (G.critBReal p : EReal) := by
+  symm
+  exact Monotone.map_csInf_of_continuousAt continuous_coe_real_ereal.continuousAt
+    (fun _ _ hle => EReal.coe_le_coe hle) h ⟨0, fun _ ha => ha.1⟩
+
+omit [DecidableEq V] in
+theorem critB_congr {W : Type} {H : WeightedGraph W} {p : ℝ}
+    (h : ∀ a : ℝ, 0 ≤ a → (G.BallAdmissible p a ↔ H.BallAdmissible p a)) :
+    G.critB p = H.critB p := by
+  have hset : {a : ℝ | 0 ≤ a ∧ G.BallAdmissible p a} = {a : ℝ | 0 ≤ a ∧ H.BallAdmissible p a} :=
+    Set.ext fun a => and_congr_right (h a)
+  simp only [critB, hset]
 
 theorem critH_le {p α : ℝ} (hα : 0 ≤ α) (hP : PropP G.m G.heatK p α) : G.critH p ≤ α :=
   csInf_le ⟨0, fun _ ha => ha.1⟩ ⟨hα, hP⟩
@@ -14614,12 +14685,16 @@ theorem le_critH {p α L : ℝ} (hα : 0 ≤ α) (hP : PropP G.m G.heatK p α)
     (hlow : ∀ β : ℝ, 0 ≤ β → PropP G.m G.heatK p β → L ≤ β) : L ≤ G.critH p :=
   le_csInf ⟨α, hα, hP⟩ fun β hβ => hlow β hβ.1 hβ.2
 
-theorem critB_le {p a : ℝ} (ha : 0 ≤ a) (hA : G.BallAdmissible p a) : G.critB p ≤ a :=
-  csInf_le ⟨0, fun _ ha => ha.1⟩ ⟨ha, hA⟩
+omit [DecidableEq V] in
+theorem critB_le {p a : ℝ} (ha : 0 ≤ a) (hA : G.BallAdmissible p a) : G.critB p ≤ (a : EReal) :=
+  sInf_le ⟨a, ⟨ha, hA⟩, rfl⟩
 
-theorem le_critB {p a L : ℝ} (ha : 0 ≤ a) (hA : G.BallAdmissible p a)
-    (hlow : ∀ b : ℝ, 0 ≤ b → G.BallAdmissible p b → L ≤ b) : L ≤ G.critB p :=
-  le_csInf ⟨a, ha, hA⟩ fun b hb => hlow b hb.1 hb.2
+omit [DecidableEq V] in
+theorem le_critB {p : ℝ} {L : EReal}
+    (hlow : ∀ b : ℝ, 0 ≤ b → G.BallAdmissible p b → L ≤ (b : EReal)) : L ≤ G.critB p := by
+  apply le_sInf
+  rintro _ ⟨b, ⟨hb, hA⟩, rfl⟩
+  exact hlow b hb hA
 
 theorem sigma_nonneg {p df : ℝ} (hp : 1 ≤ p) (hdf : 0 < df) : 0 ≤ sigma p df := by
   unfold sigma
@@ -14634,7 +14709,7 @@ theorem sigma_nonneg {p df : ℝ} (hp : 1 ≤ p) (hdf : 0 < df) : 0 ≤ sigma p 
 theorem critical_two_and_limit [Nonempty V] (hconn : G.Connected) {ε : ℝ≥0}
     (hLB : G.DiagLB ε) {df dw : ℝ} (hSG : G.SubGaussian df dw) :
     (WeakMonotone G.m G.heatK 2 (1 / 2) ∧ G.critH 2 = 1 / 2) ∧
-    (G.BallAdmissible 2 (dw / 2) ∧ G.critB 2 = dw / 2) ∧
+    (G.BallAdmissible 2 (dw / 2) ∧ G.critB 2 = ((dw / 2 : ℝ) : EReal)) ∧
     Filter.Tendsto G.critH Filter.atTop (nhds (1 / dw)) ∧
     Filter.Tendsto G.critB Filter.atTop (nhds 1) := by
   have hdw0 : 0 < dw := by linarith [hSG.2.1]
@@ -14674,9 +14749,10 @@ theorem critical_two_and_limit [Nonempty V] (hconn : G.Connected) {ε : ℝ≥0}
   refine ⟨⟨hWM2, le_antisymm (G.critH_le (by norm_num) hWM2.propP)
       (G.le_critH (by norm_num) hWM2.propP hlow2)⟩,
     ⟨hB2, le_antisymm (G.critB_le (by positivity) hB2)
-      (by
-        have h := G.le_critB (by positivity) hB2 (hlowB 2 (by norm_num) (1 / 2) hlow2)
-        rwa [show dw * (1 / 2) = dw / 2 by ring] at h)⟩, ?_, ?_⟩
+      (G.le_critB fun b hb hB => by
+        have h := hlowB 2 (by norm_num) (1 / 2) hlow2 b hb hB
+        rw [show dw * (1 / 2) = dw / 2 by ring] at h
+        exact EReal.coe_le_coe h)⟩, ?_, ?_⟩
   · have hup : Filter.Tendsto (fun p : ℝ => sigma p df / dw) Filter.atTop (nhds (1 / dw)) :=
       hsig.div_const dw
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hup ?_ ?_
@@ -14685,10 +14761,13 @@ theorem critical_two_and_limit [Nonempty V] (hconn : G.Connected) {ε : ℝ≥0}
         (fun β hβ hP => G.inv_dw_le_of_propP hconn hLB hSG hp hβ hP)
     · filter_upwards [Filter.eventually_ge_atTop 1] with p hp
       exact G.critH_le (div_nonneg (sigma_nonneg hp hdf) hdw0.le) (hσH p hp)
-  · refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hsig ?_ ?_
+  · have hsigE : Filter.Tendsto (fun p : ℝ => (sigma p df : EReal)) Filter.atTop (nhds 1) := by
+      simpa [Function.comp_def] using continuous_coe_real_ereal.continuousAt.tendsto.comp hsig
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hsigE ?_ ?_
     · filter_upwards [Filter.eventually_ge_atTop 1] with p hp
-      exact G.le_critB (sigma_nonneg hp hdf) (hσB p hp)
-        (fun b _ hA => G.one_le_of_ballAdmissible hconn hdf (G.volGrowth_of_SG hLB hSG) hp hA)
+      exact G.le_critB fun b _ hA => by
+        simpa using EReal.coe_le_coe
+          (G.one_le_of_ballAdmissible hconn hdf (G.volGrowth_of_SG hLB hSG) hp hA)
     · filter_upwards [Filter.eventually_ge_atTop 1] with p hp
       exact G.critB_le (sigma_nonneg hp hdf) (hσB p hp)
 
@@ -16320,16 +16399,8 @@ theorem ballAdmissible_tensor_self_iff [Nonempty V] (hGc : G.Connected) {ε : �
 
 theorem critB_tensor_self [Nonempty V] (hGc : G.Connected) {ε : ℝ≥0} (hLG : G.DiagLB ε)
     {df dw : ℝ} (hSG : G.SubGaussian df dw) {p : ℝ} (hp : 1 ≤ p) :
-    (G.tensor G).critB p = G.critB p := by
-  unfold critB
-  congr 1
-  ext a
-  simp only [Set.mem_setOf_eq]
-  constructor
-  · rintro ⟨ha, h⟩
-    exact ⟨ha, (G.ballAdmissible_tensor_self_iff hGc hLG hSG hp ha).mp h⟩
-  · rintro ⟨ha, h⟩
-    exact ⟨ha, (G.ballAdmissible_tensor_self_iff hGc hLG hSG hp ha).mpr h⟩
+    (G.tensor G).critB p = G.critB p :=
+  (G.tensor G).critB_congr fun _ ha => G.ballAdmissible_tensor_self_iff hGc hLG hSG hp ha
 
 /-- [T2] `eq:critical-product-GN` (the exceptional case `(N,p,d_f,d_w) = (2,2,1,2)` of
 `cor:strongly-recurrent-products`): if `G` is connected with (LB) and (SG_{1,2}), then on
@@ -16640,8 +16711,8 @@ theorem critB_eq_of_poincare_cutoffs (hconn : G.Connected) {df : ℝ} (hdf : 0 <
       G.gradNorm p f ≤ ENNReal.ofReal (Cc * R ^ (df / p - σ))) :
     G.BallAdmissible p σ ∧ G.critB p = σ := by
   have hB := G.ballAdmissible_of_poincare hconn hdf hV hp hA hP
-  refine ⟨hB, le_antisymm (G.critB_le hσ hB) (G.le_critB hσ hB fun b _ hb => ?_)⟩
-  exact G.le_of_ballAdmissible_of_cutoffs hdf hV hp hb hc hCc hcut
+  exact ⟨hB, le_antisymm (G.critB_le hσ hB) (G.le_critB fun b _ hb =>
+    EReal.coe_le_coe (G.le_of_ballAdmissible_of_cutoffs hdf hV hp hb hc hCc hcut))⟩
 
 end Poincare
 
@@ -16678,8 +16749,9 @@ theorem gaussian_WM [Nonempty V] (hconn : G.Connected) {ε : ℝ≥0} (hLB : G.D
     rwa [show (2 : ℝ) * (1 / 2) = 1 by norm_num] at h
   refine ⟨hWM, le_antisymm (G.critH_le (by norm_num) hWM.propP)
     (G.le_critH (by norm_num) hWM.propP hlow), hB, le_antisymm (G.critB_le zero_le_one hB)
-    (G.le_critB zero_le_one hB fun b _ hb => ?_)⟩
-  exact G.one_le_of_ballAdmissible hconn hSG.1 (G.volGrowth_of_SG hLB hSG) hp hb
+    (G.le_critB fun b _ hb => ?_)⟩
+  simpa using EReal.coe_le_coe
+    (G.one_le_of_ballAdmissible hconn hSG.1 (G.volGrowth_of_SG hLB hSG) hp hb)
 
 /-- Group Sobolev inequality (`sec:examples-cayley`): under the hypotheses of `gaussian_WM`,
 `‖f‖_{pD/(D-p)} ≤ C ‖∇_p f‖_p` for `1 ≤ p < D`. -/
@@ -17379,13 +17451,8 @@ theorem crit_roughIsom {V' : Type} [DecidableEq V'] {G' : WeightedGraph V'}
     (h : G.IsRoughIsomPair G' Φ Ψ A B) {p : ℝ} (hp : 1 ≤ p) :
     G.critB p = G'.critB p ∧ G.critH p = G'.critH p := by
   constructor
-  · unfold critB
-    congr 1
-    ext a
-    simp only [Set.mem_setOf_eq]
-    exact ⟨fun ⟨ha, hA⟩ => ⟨ha, (G.ballAdmissible_roughIsom_iff hconn hconn' hLB hLB' hSG hSG'
-      h hp ha).mp hA⟩, fun ⟨ha, hA⟩ => ⟨ha, (G.ballAdmissible_roughIsom_iff hconn hconn' hLB
-      hLB' hSG hSG' h hp ha).mpr hA⟩⟩
+  · exact G.critB_congr fun _ ha =>
+      G.ballAdmissible_roughIsom_iff hconn hconn' hLB hLB' hSG hSG' h hp ha
   · unfold critH
     congr 1
     ext a
@@ -17661,8 +17728,8 @@ theorem critB_bounds_of_edgeLB [Nonempty V] (hconn : G.Connected) {ε : ℝ≥0}
     1 ≤ G.critB p ∧ G.critB p ≤ sigma p df := by
   have hσ := G.ballAdmissible_sigma_of_edgeLB hconn hE hdf hV hp
   have hσ0 : 0 ≤ sigma p df := sigma_nonneg hp hdf
-  exact ⟨G.le_critB hσ0 hσ (fun b _ hb => G.one_le_of_ballAdmissible hconn hdf hV hp hb),
-    G.critB_le hσ0 hσ⟩
+  refine ⟨G.le_critB fun b _ hb => ?_, G.critB_le hσ0 hσ⟩
+  simpa using EReal.coe_le_coe (G.one_le_of_ballAdmissible hconn hdf hV hp hb)
 
 /-- [T1] `prop:critical-rough-isometry`, the `(p₀)` case: if `G`, `G'` satisfy `(p₀)` and
 `(V_{d_f})` with the same `d_f`, rough isometries preserve ball admissibility. -/
@@ -17683,14 +17750,9 @@ theorem critB_roughIsom_edge {V' : Type} [DecidableEq V'] {G' : WeightedGraph V'
     (hconn : G.Connected) (hconn' : G'.Connected) {ε ε' : ℝ≥0} (hE : G.EdgeLB ε)
     (hE' : G'.EdgeLB ε') {df : ℝ} (hdf : 0 < df) (hV : G.VolGrowth df) (hV' : G'.VolGrowth df)
     {Φ : V → V'} {Ψ : V' → V} {A B : ℝ} (h : G.IsRoughIsomPair G' Φ Ψ A B) {p : ℝ}
-    (hp : 1 ≤ p) : G.critB p = G'.critB p := by
-  unfold critB
-  congr 1
-  ext a
-  simp only [Set.mem_setOf_eq]
-  exact ⟨fun ⟨ha, hA⟩ => ⟨ha, (G.ballAdmissible_roughIsom_iff_edge hconn hconn' hE hE' hdf hV
-    hV' h hp ha).mp hA⟩, fun ⟨ha, hA⟩ => ⟨ha, (G.ballAdmissible_roughIsom_iff_edge hconn hconn'
-    hE hE' hdf hV hV' h hp ha).mpr hA⟩⟩
+    (hp : 1 ≤ p) : G.critB p = G'.critB p :=
+  G.critB_congr fun _ ha =>
+    G.ballAdmissible_roughIsom_iff_edge hconn hconn' hE hE' hdf hV hV' h hp ha
 
 /-- [T1] Heat kernel weak monotonicity `(WM_{p,α})` gives the two-scale ball inequality
 `s^{d_w α} ℬ_{p,r}(f) ≤ C r^{d_w α} ℬ_{p,s}(f)` for real `r ≥ s ≥ 1`, under (LB) and (SG)
@@ -17846,7 +17908,7 @@ variable {V : Type} [DecidableEq V] (G : WeightedGraph V)
 open scoped Pointwise in
 /-- [T1] Under (LB) and (SG_{d_f,d_w}): `α_p^B = d_w α_p^H` (`prop:critical-comparison`). -/
 theorem critB_eq_dw_mul_critH (hconn : G.Connected) {ε : ℝ≥0} (hLB : G.DiagLB ε) {df dw : ℝ}
-    (hSG : G.SubGaussian df dw) {p : ℝ} (hp : 1 ≤ p) : G.critB p = dw * G.critH p := by
+    (hSG : G.SubGaussian df dw) {p : ℝ} (hp : 1 ≤ p) : G.critB p = ((dw * G.critH p : ℝ) : EReal) := by
   have hdw0 : 0 < dw := by linarith [hSG.2.1]
   have hset : {a : ℝ | 0 ≤ a ∧ G.BallAdmissible p a} =
       dw • {α : ℝ | 0 ≤ α ∧ PropP G.m G.heatK p α} := by
@@ -17860,7 +17922,9 @@ theorem critB_eq_dw_mul_critH (hconn : G.Connected) {ε : ℝ≥0} (hLB : G.Diag
       exact hA
     · rintro ⟨α, ⟨hα, hP⟩, rfl⟩
       exact ⟨mul_nonneg hdw0.le hα, (G.critical_comparison hconn hLB hSG hp hα).mp hP⟩
-  unfold critB critH
+  rw [G.critB_eq_coe_critBReal
+    ⟨sigma p df, sigma_nonneg hp hSG.1, G.ballAdmissible_sigma hconn hLB hSG hp⟩]
+  unfold critBReal critH
   rw [hset, Real.sInf_smul_of_nonneg hdw0.le, smul_eq_mul]
 
 /-- [T1] Vicsek-type graphs (`sec:examples-fractals`, `eq:critical-Vicsek`), abstract form:
@@ -17927,7 +17991,7 @@ theorem critical_strongly_recurrent_le_two [Nonempty V] (hconn : G.Connected) {�
     (hwBE : G.WeakBE dw (dw - df)) {p : ℝ} (hp1 : 1 ≤ p) (hp2 : p ≤ 2)
     (hRT : 1 < p → RieszThorinHyp) :
     PropP G.m G.heatK p (beta p (dw - df) dw) ∧ 1 / 2 ≤ G.critH p ∧
-      G.critH p ≤ beta p (dw - df) dw ∧ G.critB p = dw * G.critH p := by
+      G.critH p ≤ beta p (dw - df) dw ∧ G.critB p = ((dw * G.critH p : ℝ) : EReal) := by
   have hdw0 : 0 < dw := by linarith [hSG.2.1]
   have hβ0 := beta_nonneg_of_le_two hp1 hp2 hdw0 (by linarith : (0 : ℝ) ≤ dw - df)
     (by linarith [hSG.1])
@@ -18784,12 +18848,8 @@ theorem ballAdmissible_tensor_self_iff' [Nonempty V] (hGc : G.Connected) {ε : �
 /-- [T1] `α_p^B(G ⊗ G) = α_p^B(G)` under (LB) and (V_{d_f}). -/
 theorem critB_tensor_self' [Nonempty V] (hGc : G.Connected) {ε : ℝ≥0} (hLG : G.DiagLB ε)
     {df : ℝ} (hdf : 0 < df) (hV : G.VolGrowth df) {p : ℝ} (hp : 1 ≤ p) :
-    (G.tensor G).critB p = G.critB p := by
-  unfold critB
-  congr 1
-  ext a
-  simp only [Set.mem_setOf_eq]
-  exact and_congr_right fun _ => G.ballAdmissible_tensor_self_iff' hGc hLG hdf hV hp
+    (G.tensor G).critB p = G.critB p :=
+  (G.tensor G).critB_congr fun _ _ => G.ballAdmissible_tensor_self_iff' hGc hLG hdf hV hp
 
 end TensorBall
 
@@ -18965,21 +19025,28 @@ theorem ballAdmissible_p_comparison [Countable V] {p q α : ℝ} (hq1 : 1 ≤ q)
     _ = (κ * (C : ℝ≥0∞) ^ p) ^ (1 / q) * ENNReal.ofReal (r ^ (p * α / q)) * G.gradNorm q f := by
         rw [er]
 
-/-- [T2] `eq:critical-p-comparison` (ball half): `q α_q^B ≤ p α_p^B`, when some exponent is
-ball-admissible at `p`. -/
-theorem critB_p_comparison [Countable V] {p q : ℝ} (hq1 : 1 ≤ q) (hqp : q < p)
-    (hne : ∃ a : ℝ, 0 ≤ a ∧ G.BallAdmissible p a) : q * G.critB q ≤ p * G.critB p := by
-  obtain ⟨a, ha, hA⟩ := hne
+/-- [T2] `eq:critical-p-comparison` (ball half), including empty admissibility. -/
+theorem critB_p_comparison [Countable V] {p q : ℝ} (hq1 : 1 ≤ q) (hqp : q < p) :
+    (q : EReal) * G.critB q ≤ (p : EReal) * G.critB p := by
   have hp0 : 0 < p := by linarith
   have hq0 : 0 < q := by linarith
-  have h : q * G.critB q / p ≤ G.critB p := by
-    refine G.le_critB ha hA fun b hb hB => ?_
-    have h1 := G.critB_le (by positivity) (G.ballAdmissible_p_comparison hq1 hqp hB)
-    rw [div_le_iff₀ hp0]
-    rw [le_div_iff₀ hq0] at h1
-    linarith
-  rw [div_le_iff₀ hp0] at h
-  linarith
+  by_cases hne : ∃ a : ℝ, 0 ≤ a ∧ G.BallAdmissible p a
+  · obtain ⟨a, ha, hA⟩ := hne
+    have hneQ : ∃ b : ℝ, 0 ≤ b ∧ G.BallAdmissible q b :=
+      ⟨p * a / q, by positivity, G.ballAdmissible_p_comparison hq1 hqp hA⟩
+    rw [G.critB_eq_coe_critBReal ⟨a, ha, hA⟩, G.critB_eq_coe_critBReal hneQ,
+      ← EReal.coe_mul, ← EReal.coe_mul, EReal.coe_le_coe_iff]
+    have h : q * G.critBReal q / p ≤ G.critBReal p := by
+      refine le_csInf ⟨a, ha, hA⟩ fun b hb => ?_
+      have h1 : G.critBReal q ≤ p * b / q :=
+        csInf_le ⟨0, fun _ hc => hc.1⟩
+          ⟨div_nonneg (mul_nonneg hp0.le hb.1) hq0.le, G.ballAdmissible_p_comparison hq1 hqp hb.2⟩
+      rw [div_le_iff₀ hp0]
+      rw [le_div_iff₀ hq0] at h1
+      linarith
+    rwa [div_le_iff₀ hp0, mul_comm (G.critBReal p)] at h
+  · rw [G.critB_eq_top_of_no_admissible hne, EReal.coe_mul_top_of_pos hp0]
+    exact le_top
 
 /-- [T2] `eq:critical-p-comparison` (heat half): `q α_q^H ≤ p α_p^H`, when some exponent is
 admissible at `p`. -/
@@ -19202,12 +19269,8 @@ theorem ballAdmissible_tpow_iff [Nonempty V] (hG : G.Connected) {ε : ℝ≥0} (
 
 theorem critB_tpow [Nonempty V] (hG : G.Connected) {ε : ℝ≥0} (hLG : G.DiagLB ε) {df : ℝ}
     (hdf : 0 < df) (hV : G.VolGrowth df) {p : ℝ} (hp : 1 ≤ p) (n : ℕ) :
-    (G.tpow n).critB p = G.critB p := by
-  unfold critB
-  congr 1
-  ext a
-  simp only [Set.mem_setOf_eq]
-  exact and_congr_right fun _ => G.ballAdmissible_tpow_iff hG hLG hdf hV hp n
+    (G.tpow n).critB p = G.critB p :=
+  (G.tpow n).critB_congr fun _ _ => G.ballAdmissible_tpow_iff hG hLG hdf hV hp n
 
 end TensorPow
 
@@ -19334,6 +19397,8 @@ end WeakMono
 
 /-! ## Axiom check (each line prints the axioms a main theorem depends on) -/
 
+#print axioms WeakMono.WeightedGraph.thmA_weakMonotone_uniform
+#print axioms WeakMono.WeightedGraph.thmA_propP_uniform
 #print axioms WeakMono.WeightedGraph.thmA_weakMonotone
 #print axioms WeakMono.WeightedGraph.thmA_propP
 #print axioms WeakMono.WeightedGraph.thmB_propP
@@ -19512,6 +19577,8 @@ end WeakMono
 #print axioms WeakMono.WeightedGraph.Bfun_eq_Nfun_ballK
 #print axioms WeakMono.WeightedGraph.gradNorm_eq_Nfun_ballK
 #print axioms WeakMono.WeightedGraph.ballAdmissible_p_comparison
+#print axioms WeakMono.WeightedGraph.critB_eq_top_of_no_admissible
+#print axioms WeakMono.WeightedGraph.critB_eq_coe_critBReal
 #print axioms WeakMono.WeightedGraph.critB_p_comparison
 #print axioms WeakMono.WeightedGraph.critH_p_comparison
 #print axioms WeakMono.WeightedGraph.ballAdmissible_one_iff_perimeter

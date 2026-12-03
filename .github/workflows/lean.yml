@@ -1,0 +1,32 @@
+name: Lean
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: true
+          use-mathlib-cache: true
+      - name: Check the public import
+        run: |
+          lake env lean --stdin <<'LEAN'
+          import WeakMono
+          #check WeakMono.WeightedGraph.thmA_weakMonotone_uniform
+          #check WeakMono.WeightedGraph.thmA_propP_uniform
+          #check WeakMono.WeightedGraph.critB_eq_top_of_no_admissible
+          #check WeakMono.WeightedGraph.critB_eq_coe_critBReal
+          #check WeakMono.WeightedGraph.draft_critical_cutoffs
+          #check WeakMono.WeightedGraph.draft_product_sobolev
+          LEAN
