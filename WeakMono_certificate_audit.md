@@ -2,7 +2,7 @@
 
 **Patricia Alonso Ruiz, Fabrice Baudoin, and Li Chen**  
 *Weak monotonicity, critical exponents, and Gagliardo–Nirenberg inequalities on weighted graphs*  
-Manuscript of 25 November 2026
+Manuscript of 25 November 2026 ([arXiv v1 TeX source](manuscript/2611.34017v1/arXiv.tex))
 
 The theorem numbers below refer to this manuscript. The main formalization is [`WeakMono/Basic.lean`](WeakMono/Basic.lean). The supplementary results are in [`WeakMono/Certificates.lean`](WeakMono/Certificates.lean). The tables identify the conclusions checked by Lean, the additional hypotheses in the corresponding declarations, and any restrictions on their domains.
 
