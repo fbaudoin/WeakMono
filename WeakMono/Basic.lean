@@ -18,47 +18,12 @@ import Mathlib.Topology.Instances.EReal.Lemmas
 import Mathlib.Topology.Order.Monotone
 
 /-!
-# Weak monotonicity on weighted graphs — formalization skeleton
+# Weak monotonicity on weighted graphs
 
-Companion to the blueprint `blueprint/src/content.tex` for
-P. Alonso Ruiz, F. Baudoin, L. Chen,
-*Weak monotonicity, critical exponents, and Gagliardo–Nirenberg inequalities
-on weighted graphs*.
-
-STATUS (2026-11-05, 21:40): compiles with no `sorry` and no `axiom`.
-* Theorem A (`thmA_weakMonotone`, `thmA_propP`): all `p ≥ 1`; for `p > 2` under the
-  external hypothesis `NPSSBound p` (T3).
-* Theorem B, first part (`thmB_propP`): `1 ≤ p ≤ 2`, under the external hypothesis
-  `RieszThorinHyp` (T3; not used for `p = 1`).
-* Theorem D (`ball_weakMonotone`): proved, no external input.
-Added 2026-11-05 evening (see `PROGRESS.md` for the full list):
-* Theorem B, second part (`heat_weakMonotone_beta`): (LB)+(SG)+(wBE(κ)) ⇒ (WM_{p,β_p(κ)}).
-* Theorem C (`thmC_weakMonotone`), with the local Poisson estimate and temporal regularity
-  as hypotheses (`LocalPoissonEst`, `TemporalReg`).
-* Positive-spectrum monotonicity for lazy walks (`heat_weakMonotone_lazy`).
-* `P(p,α) ⇒ P(q,pα/q)` and the WM analogue (`propP_p_comparison`, `weakMonotone_p_comparison`).
-* Critical comparison and bounds (`critical_comparison`, `one_le_of_ballAdmissible`,
-  `inv_dw_le_of_propP`).
-* Sobolev and Gagliardo–Nirenberg inequalities for `pα < δ` on `ℓ^p` (`sobolev_of_P`,
-  `gn_of_P`, `sobolev_of_WM`; heat kernels: `sobolev_heat_p`, `gn_heat_p`, `sobolev_heat_WM`),
-  and the `L¹` Sobolev/isoperimetric inequalities (`sobolev_heat`, `isoperimetric_heat`).
-`#print axioms` at the end of the file confirms that only `propext`, `Classical.choice`,
-`Quot.sound` are used. See `PROGRESS.md`.
-
-Tier tags, as in the blueprint:
-* `[T1]` elementary / discrete: a first target.
-* `[T2]` needs analytic infrastructure (spectral theorem, interpolation, …).
-* `[T3]` external theorem from the literature: entered as a `Prop`-valued
-  hypothesis that the relevant theorems assume, never as an `axiom`.
-
-Design choices:
-* All functionals (`ℓ^p` norms, `𝒩_{p,n}`, `ℬ_{p,r}`, perimeters) take values
-  in `ℝ≥0∞`, as in the paper ("values in `[0,∞]`"). Then `tsum` needs no
-  summability side conditions and Tonelli is `ENNReal.tsum_comm`.
-* Local finiteness is a field `nbr : V → Finset V`, so the transition
-  operator and its powers are finite sums.
-* Constants are existentially quantified *before* the functions and scales:
-  `∃ C, ∀ f r s, …`.
+This module contains the averaging inequalities, the weighted-graph and
+kernel definitions, and the main comparison and stability arguments. The
+root module `WeakMono` also imports the analytic proofs and graph examples.
+The certificate audit links manuscript results to their public declarations.
 -/
 
 open scoped ENNReal NNReal
@@ -5694,20 +5659,25 @@ theorem Xr_le_Xs (hconn : G.Connected) {p df : ℝ} (hp : 1 ≤ p) (hdf : 0 < df
 
 end BallAux
 
-/-- Core of Theorem D: `X_r ≤ K (r/s)^{p-1+2d_f} X_s` for real `1 ≤ s ≤ r`. -/
-theorem Xfun_scale (hconn : G.Connected) {df : ℝ} (hdf : 0 < df)
-    (hm : ∃ m₀ : ℝ≥0, 0 < m₀ ∧ ∀ x, m₀ ≤ G.m x) (hV : G.VolGrowth df)
-    {p : ℝ} (hp : 1 ≤ p) :
-    ∃ Kx : ℝ, 0 ≤ Kx ∧ ∀ (f : V → ℝ) (r s : ℝ), 1 ≤ s → s ≤ r → G.Xfun p r f ≤
-      ENNReal.ofReal (Kx * (r / s) ^ (p - 1 + 2 * df)) * G.Xfun p s f := by
+/-- The pair-sum scaling estimate of Theorem D, uniformly in the graph. -/
+theorem Xfun_scale_uniform {df : ℝ} (hdf : 0 < df) {m₀ cV CV : ℝ≥0}
+    (hm₀ : 0 < m₀) (hcV : 0 < cV) {p : ℝ} (hp : 1 ≤ p) :
+    ∃ Kx : ℝ, 0 ≤ Kx ∧ ∀ (W : Type) [DecidableEq W] (H : WeightedGraph W), H.Connected →
+      (∀ x, m₀ ≤ H.m x) →
+      (∀ x (r : ℝ), 1 ≤ r → (cV : ℝ≥0∞) * ENNReal.ofReal (r ^ df) ≤ H.Vol x r ∧
+        H.Vol x r ≤ (CV : ℝ≥0∞) * ENNReal.ofReal (r ^ df)) →
+      ∀ (f : W → ℝ) (r s : ℝ), 1 ≤ s → s ≤ r → H.Xfun p r f ≤
+        ENNReal.ofReal (Kx * (r / s) ^ (p - 1 + 2 * df)) * H.Xfun p s f := by
   classical
-  obtain ⟨m₀, hm₀, hmle⟩ := hm
-  obtain ⟨cV, CV, hcV, hVG⟩ := hV
   have hp0 : 0 < p := by linarith
   have hm₀' : (0 : ℝ) < m₀ := by exact_mod_cast hm₀
   have hcV' : (0 : ℝ) < cV := by exact_mod_cast hcV
   set c₁ : ℝ := min ((m₀ : ℝ) / 3 ^ df) ((cV : ℝ) / 6 ^ df) with hc₁
   have hc₁0 : 0 < c₁ := lt_min (by positivity) (by positivity)
+  set Kx : ℝ := 3 ^ (p - 1) * 7 ^ (p - 1) *
+    (2 * CV / c₁ + 4 * CV ^ 2 * ((2 : ℝ) ^ df) ^ 2 / c₁ ^ 2) with hKx
+  have hKx0 : 0 ≤ Kx := by positivity
+  refine ⟨Kx, hKx0, fun W _ G hconn hmle hVG f r s hs1 hsr => ?_⟩
   have hVolU : ∀ x (R : ℝ), 1 ≤ R → G.Vol x R ≤ ENNReal.ofReal (CV * R ^ df) := by
     intro x R hR
     rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_coe_nnreal]
@@ -5716,10 +5686,6 @@ theorem Xfun_scale (hconn : G.Connected) {df : ℝ} (hdf : 0 < df)
     intro x R hR
     rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_coe_nnreal]
     exact (hVG x R hR).1
-  set Kx : ℝ := 3 ^ (p - 1) * 7 ^ (p - 1) *
-    (2 * CV / c₁ + 4 * CV ^ 2 * ((2 : ℝ) ^ df) ^ 2 / c₁ ^ 2) with hKx
-  have hKx0 : 0 ≤ Kx := by positivity
-  refine ⟨Kx, hKx0, fun f r s hs1 hsr => ?_⟩
   by_cases hs3 : s < 3
   · refine G.Xr_le_Xs hconn hp hdf hc₁0 hVolU hs1 hsr 0 1 le_rfl (Nat.zero_le 1)
       (by push_cast; linarith) (by push_cast; linarith) (fun z => ?_) f
@@ -5754,20 +5720,35 @@ theorem Xfun_scale (hconn : G.Connected) {df : ℝ} (hdf : 0 < df)
       _ ≤ cV * (n : ℝ) ^ df := by gcongr
       _ ≤ G.VB n z := h2
 
-/-- [T1] Theorem D / `thm:BL-WM`: weak monotonicity of ball averages with
-exponent `σ_p = 1 + (d_f - 1)/p`. -/
-theorem ball_weakMonotone (hconn : G.Connected) {df : ℝ} (hdf : 0 < df)
+/-- Core of Theorem D on a fixed graph. -/
+theorem Xfun_scale (hconn : G.Connected) {df : ℝ} (hdf : 0 < df)
     (hm : ∃ m₀ : ℝ≥0, 0 < m₀ ∧ ∀ x, m₀ ≤ G.m x) (hV : G.VolGrowth df)
     {p : ℝ} (hp : 1 ≤ p) :
-    ∃ C : ℝ≥0, ∀ f : V → ℝ, MemEllp G.m p f → ∀ r s : ℝ, 1 ≤ s → s ≤ r →
-      ENNReal.ofReal (s ^ sigma p df) * G.Bfun p r f ≤
-        C * ENNReal.ofReal (r ^ sigma p df) * G.Bfun p s f := by
+    ∃ Kx : ℝ, 0 ≤ Kx ∧ ∀ (f : V → ℝ) (r s : ℝ), 1 ≤ s → s ≤ r → G.Xfun p r f ≤
+      ENNReal.ofReal (Kx * (r / s) ^ (p - 1 + 2 * df)) * G.Xfun p s f := by
   classical
-  obtain ⟨Kx, hKx0, hcore⟩ := G.Xfun_scale hconn hdf hm hV hp
   obtain ⟨m₀, hm₀, hmle⟩ := hm
   obtain ⟨cV, CV, hcV, hVG⟩ := hV
+  obtain ⟨Kx, hKx, h⟩ := Xfun_scale_uniform (CV := CV) hdf hm₀ hcV hp
+  exact ⟨Kx, hKx, h V G hconn hmle hVG⟩
+
+/-- Theorem D with its constant chosen before the graph. -/
+theorem ball_weakMonotone_uniform {df : ℝ} (hdf : 0 < df) {m₀ cV CV : ℝ≥0}
+    (hm₀ : 0 < m₀) (hcV : 0 < cV) {p : ℝ} (hp : 1 ≤ p) :
+    ∃ C : ℝ≥0, ∀ (W : Type) [DecidableEq W] (H : WeightedGraph W), H.Connected →
+      (∀ x, m₀ ≤ H.m x) →
+      (∀ x (r : ℝ), 1 ≤ r → (cV : ℝ≥0∞) * ENNReal.ofReal (r ^ df) ≤ H.Vol x r ∧
+        H.Vol x r ≤ (CV : ℝ≥0∞) * ENNReal.ofReal (r ^ df)) →
+      ∀ f : W → ℝ, MemEllp H.m p f → ∀ r s : ℝ, 1 ≤ s → s ≤ r →
+        ENNReal.ofReal (s ^ sigma p df) * H.Bfun p r f ≤
+          C * ENNReal.ofReal (r ^ sigma p df) * H.Bfun p s f := by
+  classical
+  obtain ⟨Kx, hKx0, hcore⟩ := Xfun_scale_uniform (CV := CV) hdf hm₀ hcV hp
   have hp0 : 0 < p := by linarith
   have hcV' : (0 : ℝ) < cV := by exact_mod_cast hcV
+  set K : ℝ := Kx * CV / cV with hK
+  have hK0 : 0 ≤ K := by positivity
+  refine ⟨K.toNNReal ^ (1 / p), fun W _ G hconn hmle hVG f _ r s hs1 hsr => ?_⟩
   have hVolU : ∀ x (R : ℝ), 1 ≤ R → G.Vol x R ≤ ENNReal.ofReal (CV * R ^ df) := by
     intro x R hR
     rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_coe_nnreal]
@@ -5776,9 +5757,6 @@ theorem ball_weakMonotone (hconn : G.Connected) {df : ℝ} (hdf : 0 < df)
     intro x R hR
     rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_coe_nnreal]
     exact (hVG x R hR).1
-  set K : ℝ := Kx * CV / cV with hK
-  have hK0 : 0 ≤ K := by positivity
-  refine ⟨K.toNNReal ^ (1 / p), fun f _ r s hs1 hsr => ?_⟩
   have hs0 : 0 < s := by linarith
   have hr1 : 1 ≤ r := hs1.trans hsr
   have hr0 : 0 < r := by linarith
@@ -5799,7 +5777,7 @@ theorem ball_weakMonotone (hconn : G.Connected) {df : ℝ} (hdf : 0 < df)
     rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) hp0.le, ← Real.rpow_mul hr0.le]
   rw [hCp, hsσ, hrσ]
   have hB1 := G.Bfun_rpow_le hp0 (L := ENNReal.ofReal (cV * r ^ df)) (fun x => hVolL x r hr1) f
-  have hX := hcore f r s hs1 hsr
+  have hX := hcore W G hconn hmle hVG f r s hs1 hsr
   have hV0 : ∀ x, G.Vol x s ≠ 0 := fun x =>
     (lt_of_lt_of_le (ENNReal.ofReal_pos.mpr (by positivity)) (hVolL x s hs1)).ne'
   have hB2 := G.Xfun_le_Bfun hp0 (fun x => hVolU x s hs1) ENNReal.ofReal_ne_top hV0 f
@@ -5833,6 +5811,19 @@ theorem ball_weakMonotone (hconn : G.Connected) {df : ℝ} (hdf : 0 < df)
             G.Bfun p s f ^ p := by ring
     _ = _ := by rw [hscal]
 
+
+/-- Theorem D on a fixed graph. -/
+theorem ball_weakMonotone (hconn : G.Connected) {df : ℝ} (hdf : 0 < df)
+    (hm : ∃ m₀ : ℝ≥0, 0 < m₀ ∧ ∀ x, m₀ ≤ G.m x) (hV : G.VolGrowth df)
+    {p : ℝ} (hp : 1 ≤ p) :
+    ∃ C : ℝ≥0, ∀ f : V → ℝ, MemEllp G.m p f → ∀ r s : ℝ, 1 ≤ s → s ≤ r →
+      ENNReal.ofReal (s ^ sigma p df) * G.Bfun p r f ≤
+        C * ENNReal.ofReal (r ^ sigma p df) * G.Bfun p s f := by
+  classical
+  obtain ⟨m₀, hm₀, hmle⟩ := hm
+  obtain ⟨cV, CV, hcV, hVG⟩ := hV
+  obtain ⟨C, h⟩ := ball_weakMonotone_uniform (CV := CV) hdf hm₀ hcV hp
+  exact ⟨C, h V G hconn hmle hVG⟩
 
 /-! ## Section 5.3: comparison with heat kernel functionals under (LB) + (SG) [T1] -/
 
@@ -8900,10 +8891,10 @@ theorem gradNorm_le_of_abs_le {p : ℝ} (hp : 0 < p) {u v : V → ℝ}
 `|P^n f(x) - P^n f(y)| ≤ C n^{-θ} ‖f‖_∞` on edges (`θ = 0` always holds; `θ = κ/d_w` under
 (wBE(κ))): `h_R ≥ 1/2` on `B(o,R)`, `supp h_R ⊂ S` with `m(S) ≲ R^{d_f}`,
 `‖∇₂ h_R‖₂² ≲ R^{d_f - d_w}` (energy decay) and `|h_R(x) - h_R(y)| ≲ R^{-d_w θ}` on edges. -/
-theorem heat_cutoff (hconn : G.Connected) {ε : ℝ≥0} (hLB : G.DiagLB ε) {df dw : ℝ}
-    (hSG : G.SubGaussian df dw) {θ : ℝ} (hθ : 0 ≤ θ) (hES : G.EdgeSmoothing θ) (o : V) :
-    ∃ C c : ℝ, 0 < C ∧ 0 < c ∧ ∀ R : ℝ, 1 ≤ R → ∃ (h : V → ℝ) (S : Finset V),
-      (∀ x, h x ≠ 0 → x ∈ S) ∧ G.ballF ⌊R⌋₊ o ⊆ S ∧ ∑ x ∈ S, (G.m x : ℝ) ≤ C * R ^ df ∧
+theorem heat_cutoff_localized (hconn : G.Connected) {ε : ℝ≥0} (hLB : G.DiagLB ε) {df dw : ℝ}
+    (hSG : G.SubGaussian df dw) {θ : ℝ} (hθ : 0 ≤ θ) (hES : G.EdgeSmoothing θ) :
+    ∃ C c L : ℝ, 0 < C ∧ 0 < c ∧ 1 ≤ L ∧ ∀ (o : V) (R : ℝ), 1 ≤ R → ∃ (h : V → ℝ) (S : Finset V),
+      (∀ x, h x ≠ 0 → x ∈ S) ∧ S ⊆ G.ballF ⌊L*R⌋₊ o ∧ G.ballF ⌊R⌋₊ o ⊆ S ∧ ∑ x ∈ S, (G.m x : ℝ) ≤ C * R ^ df ∧
       c * R ^ df ≤ G.VB ⌊R⌋₊ o ∧ (∀ x ∈ G.ballF ⌊R⌋₊ o, 1 / 2 ≤ h x) ∧ (∀ x, 0 ≤ h x) ∧
       G.gradNorm 2 h ^ (2 : ℝ) ≤ ENNReal.ofReal (C * R ^ (df - dw)) ∧
       ∀ x y, G.c x y ≠ 0 → |h x - h y| ≤ C * R ^ (-(dw * θ)) := by
@@ -8931,7 +8922,7 @@ theorem heat_cutoff (hconn : G.Connected) {ε : ℝ≥0} (hLB : G.DiagLB ε) {df
   have hCE' : max CE 0 ≤ C :=
     le_trans (le_trans (le_max_right _ _) (le_max_right _ _)) (le_max_right _ _)
   have hcV' : (0 : ℝ) < cV := by exact_mod_cast hcV
-  refine ⟨C, cV, by linarith, hcV', fun R hR => ?_⟩
+  refine ⟨C, cV, 4+4*K, by linarith, hcV', by linarith, fun o R hR => ?_⟩
   have hR0 : 0 < R := by linarith
   have hRdw : 1 ≤ R ^ dw := Real.one_le_rpow hR hdw0.le
   set n := ⌈R ^ dw⌉₊ with hn
@@ -9148,7 +9139,34 @@ theorem heat_cutoff (hconn : G.Connected) {ε : ℝ≥0} (hLB : G.DiagLB ε) {df
           exact mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity)
       _ ≤ max CE 0 * R ^ (-(dw * θ)) := mul_le_mul_of_nonneg_left hnθ (le_max_right _ _)
       _ ≤ C * R ^ (-(dw * θ)) := mul_le_mul_of_nonneg_right hCE' hRθ
-  exact ⟨h, S, hsupp, hinner_sub, hmS, hinner, hhalf, hh0, hgradh, hedge⟩
+  have houter : S ⊆ G.ballF ⌊(4+4*K)*R⌋₊ o := by
+    intro x hx
+    apply (G.mem_ballF hconn).mpr
+    exact ((G.mem_ballF hconn).mp hx).trans (Nat.le_floor hN2R)
+  exact ⟨h, S, hsupp, houter, hinner_sub, hmS, hinner, hhalf, hh0, hgradh, hedge⟩
+
+theorem heat_cutoff_uniform (hconn : G.Connected) {ε : ℝ≥0} (hLB : G.DiagLB ε) {df dw : ℝ}
+    (hSG : G.SubGaussian df dw) {θ : ℝ} (hθ : 0 ≤ θ) (hES : G.EdgeSmoothing θ) :
+    ∃ C c : ℝ, 0 < C ∧ 0 < c ∧ ∀ (o : V) (R : ℝ), 1 ≤ R → ∃ (h : V → ℝ) (S : Finset V),
+      (∀ x, h x ≠ 0 → x ∈ S) ∧ G.ballF ⌊R⌋₊ o ⊆ S ∧ ∑ x ∈ S, (G.m x : ℝ) ≤ C * R ^ df ∧
+      c * R ^ df ≤ G.VB ⌊R⌋₊ o ∧ (∀ x ∈ G.ballF ⌊R⌋₊ o, 1 / 2 ≤ h x) ∧ (∀ x, 0 ≤ h x) ∧
+      G.gradNorm 2 h ^ (2 : ℝ) ≤ ENNReal.ofReal (C * R ^ (df - dw)) ∧
+      ∀ x y, G.c x y ≠ 0 → |h x - h y| ≤ C * R ^ (-(dw * θ)) := by
+  obtain ⟨C,c,L,hC,hc,hL,h⟩ := G.heat_cutoff_localized hconn hLB hSG hθ hES
+  refine ⟨C,c,hC,hc,fun o R hR => ?_⟩
+  obtain ⟨f,S,hs,_,hi,hm,hv,hf,hp,hE,hES⟩ := h o R hR
+  exact ⟨f,S,hs,hi,hm,hv,hf,hp,hE,hES⟩
+
+/-- The heat cutoff centered at a specified vertex. -/
+theorem heat_cutoff (hconn : G.Connected) {ε : ℝ≥0} (hLB : G.DiagLB ε) {df dw : ℝ}
+    (hSG : G.SubGaussian df dw) {θ : ℝ} (hθ : 0 ≤ θ) (hES : G.EdgeSmoothing θ) (o : V) :
+    ∃ C c : ℝ, 0 < C ∧ 0 < c ∧ ∀ R : ℝ, 1 ≤ R → ∃ (h : V → ℝ) (S : Finset V),
+      (∀ x, h x ≠ 0 → x ∈ S) ∧ G.ballF ⌊R⌋₊ o ⊆ S ∧ ∑ x ∈ S, (G.m x : ℝ) ≤ C * R ^ df ∧
+      c * R ^ df ≤ G.VB ⌊R⌋₊ o ∧ (∀ x ∈ G.ballF ⌊R⌋₊ o, 1 / 2 ≤ h x) ∧ (∀ x, 0 ≤ h x) ∧
+      G.gradNorm 2 h ^ (2 : ℝ) ≤ ENNReal.ofReal (C * R ^ (df - dw)) ∧
+      ∀ x y, G.c x y ≠ 0 → |h x - h y| ≤ C * R ^ (-(dw * θ)) := by
+  obtain ⟨C,c,hC,hc,h⟩ := G.heat_cutoff_uniform hconn hLB hSG hθ hES
+  exact ⟨C,c,hC,hc,h o⟩
 
 /-- `|∇ u| ≤ M` on edges and `p ≥ 2` give `‖∇_p u‖_p^p ≤ M^{p-2} ‖∇₂ u‖₂²`. -/
 theorem gradNorm_rpow_le_of_edge {p : ℝ} (hp : 2 ≤ p) {u : V → ℝ} {M : ℝ} (hM : 0 ≤ M)
