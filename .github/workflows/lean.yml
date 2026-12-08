@@ -29,4 +29,12 @@ jobs:
           #check WeakMono.WeightedGraph.critB_eq_coe_critBReal
           #check WeakMono.WeightedGraph.draft_critical_cutoffs
           #check WeakMono.WeightedGraph.draft_product_sobolev
+          #check WeakMono.WeightedGraph.thmA_weakMonotone_all
+          #check WeakMono.WeightedGraph.thmA_propP_all
+          #check WeakMono.WeightedGraph.thmB_weakMonotone
+          #check WeakMono.WeightedGraph.thmB_propP_of_edgeSmoothing
+          #check WeakMono.WeightedGraph.thmC_weakMonotone_of_subGaussian
+          #check WeakMono.WeightedGraph.ball_weakMonotone_uniform
+          #check WeakMono.Carpet.crossingResistance_mul_div_le
+          #check WeakMono.Carpet.crossingResistance_le_mul
           LEAN

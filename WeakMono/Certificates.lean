@@ -1,7 +1,7 @@
 import WeakMono.Basic
 
 /-!
-Supplementary certificates for the 25 November 2026 manuscript.
+Supplementary certificates for the arXiv v1 manuscript.
 `lake build` checks these certificates through the `WeakMono` library.
 -/
 
@@ -154,7 +154,7 @@ private theorem admissible_ge_of_cutoffs (hconn : G.Connected) {df : ℝ} (hdf :
   rw [hK'] at h5
   nlinarith
 
-/-- `prop:critical-Poincare` in the revised draft. Only the lower volume bound is used. -/
+/-- The cutoff lower bound in Proposition 7.4 uses only lower volume growth. -/
 theorem draft_critical_cutoffs (hconn : G.Connected) {df : ℝ} (hdf : 0 < df)
     {cV : ℝ≥0} (hcV : 0 < cV)
     (hVol : ∀ x (r : ℝ), 1 ≤ r →
@@ -203,8 +203,8 @@ theorem draft_product_sobolev_range (hconn : G.Connected) [Nonempty V]
   exact hex ⟨hnEq, hp, hdfEq, by linarith⟩
 
 
-/-- The product Sobolev inequality in the form stated in the draft. The
-remaining analytic inputs are the base weak Bakry–Émery estimate and interpolation. -/
+/-- The product Sobolev inequality with explicit regularity and interpolation hypotheses.
+`product_sobolev_strongly_recurrent` in `WeakMono.Consequences` supplies both estimates. -/
 theorem draft_product_sobolev (hconn : G.Connected) [Nonempty V]
     {ε ε₀ : ℝ≥0} (hLB : G.DiagLB ε) (hEdge : G.EdgeLB ε₀)
     {df dw : ℝ} (hSG : G.SubGaussian df dw) (hdf : 1 ≤ df) (hdfw : df < dw)
