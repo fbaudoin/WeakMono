@@ -109,6 +109,20 @@ polished it. The last step also added the statements and proofs listed in the
 [changelog](CHANGELOG.md#added). The [manuscript](manuscript/2611.34017v1/arXiv.tex) has a
 separate disclosure about its own preparation.
 
+## Funding
+
+![Funded by the European Union — European Research Council](docs/assets/eu-erc.svg)
+
+This work is supported by the European Research Council (ERC) through the
+[RanGe project](https://cordis.europa.eu/project/id/101199772)
+(*Random dynamics and Geometric analysis*, grant agreement No. 101199772)
+under the European Union’s Horizon Europe programme.
+
+Funded by the European Union. Views and opinions expressed are however those
+of the author(s) only and do not necessarily reflect those of the European
+Union or the European Research Council Executive Agency. Neither the European
+Union nor the granting authority can be held responsible for them.
+
 ## License
 
 The Lean formalization is licensed under the [Apache License, Version 2.0](LICENSE). The

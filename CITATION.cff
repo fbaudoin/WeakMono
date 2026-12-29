@@ -1,6 +1,8 @@
 cff-version: 1.2.0
 type: software
 title: "Weak monotonicity, critical exponents, and Gagliardo–Nirenberg inequalities on weighted graphs in Lean 4"
+version: "2.0.0"
+date-released: "2026-12-29"
 message: >-
   Please cite this software and include the tag or commit you used.
   For the mathematical results, please also cite the paper listed below.

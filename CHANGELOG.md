@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.0
 
 The library now covers the uniform constants of the paper, the group inequalities displayed
 after Theorem 8.1 and the examples `ℤ^d` and `H₃(ℤ)`. Some declarations are renamed or
@@ -34,7 +34,8 @@ removed, so code that uses version 1.1.0 may need changes.
 * [docs/MANUSCRIPT.md](docs/MANUSCRIPT.md), an index of the numbered statements, and
   [Statements.lean](Statements.lean), which checks every declaration of the index in CI.
   They replace `WeakMono_certificate_audit.md`.
-* The Apache 2.0 license, a citation file and an AI disclosure.
+* The Apache 2.0 license, a citation file, an AI disclosure and the acknowledgement of ERC
+  funding.
 
 ### Changed
 
