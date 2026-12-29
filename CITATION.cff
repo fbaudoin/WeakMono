@@ -1,0 +1,32 @@
+cff-version: 1.2.0
+type: software
+title: "Weak monotonicity, critical exponents, and Gagliardo–Nirenberg inequalities on weighted graphs in Lean 4"
+message: >-
+  Please cite this software and include the tag or commit you used.
+  For the mathematical results, please also cite the paper listed below.
+authors:
+  - family-names: Baudoin
+    given-names: Fabrice
+repository-code: "https://github.com/fbaudoin/WeakMono"
+license: Apache-2.0
+keywords:
+  - Lean 4
+  - formal verification
+  - weighted graphs
+  - heat kernels
+  - Gagliardo–Nirenberg inequalities
+  - critical exponents
+references:
+  - type: unpublished
+    title: "Weak monotonicity, critical exponents, and Gagliardo–Nirenberg inequalities on weighted graphs"
+    authors:
+      - family-names: Alonso Ruiz
+        given-names: Patricia
+      - family-names: Baudoin
+        given-names: Fabrice
+      - family-names: Chen
+        given-names: Li
+    year: 2026
+    doi: "10.48550/arXiv.2611.34017"
+    url: "https://arxiv.org/abs/2611.34017"
+    notes: "arXiv preprint. The library follows version 1."

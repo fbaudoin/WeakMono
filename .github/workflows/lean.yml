@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: lean-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -19,22 +23,5 @@ jobs:
           auto-config: false
           build: true
           use-mathlib-cache: true
-      - name: Check the public import
-        run: |
-          lake env lean --stdin <<'LEAN'
-          import WeakMono
-          #check WeakMono.WeightedGraph.thmA_weakMonotone_uniform
-          #check WeakMono.WeightedGraph.thmA_propP_uniform
-          #check WeakMono.WeightedGraph.critB_eq_top_of_no_admissible
-          #check WeakMono.WeightedGraph.critB_eq_coe_critBReal
-          #check WeakMono.WeightedGraph.draft_critical_cutoffs
-          #check WeakMono.WeightedGraph.draft_product_sobolev
-          #check WeakMono.WeightedGraph.thmA_weakMonotone_all
-          #check WeakMono.WeightedGraph.thmA_propP_all
-          #check WeakMono.WeightedGraph.thmB_weakMonotone
-          #check WeakMono.WeightedGraph.thmB_propP_of_edgeSmoothing
-          #check WeakMono.WeightedGraph.thmC_weakMonotone_of_subGaussian
-          #check WeakMono.WeightedGraph.ball_weakMonotone_uniform
-          #check WeakMono.Carpet.crossingResistance_mul_div_le
-          #check WeakMono.Carpet.crossingResistance_le_mul
-          LEAN
+      - name: Check the public statements
+        run: lake env lean Statements.lean
