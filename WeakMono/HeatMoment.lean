@@ -11,20 +11,23 @@ namespace WeakMono.WeightedGraph
 variable {V : Type} [DecidableEq V] (G : WeightedGraph V)
 
 /-- An upper sub-Gaussian kernel bound and upper volume growth control the
-first moment of the transition law. -/
-theorem firstMoment_of_upper {df dw c₁ c₂ : ℝ} (hdf : 0<df) (hdw : 2≤dw) (hc₁ : 0<c₁) (hc₂ : 0<c₂)
-    (hup : ∀ (n : ℕ), 1≤n → ∀ x y, (G.heatKernel n x y:ℝ)≤c₁*(n:ℝ)^(-(df/dw))*
-      Real.exp (-c₂*((G.dist x y:ℝ)/(n:ℝ)^(1/dw))^(dw/(dw-1))))
-    {CV : ℝ≥0} (hCV : ∀ (x : V) (r : ℝ), 1≤r → G.Vol x r≤CV*ENNReal.ofReal (r^df)) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (n : ℕ), 1≤n → ∀ (x : V) (S : Finset V),
-      ∑ y ∈ S, (G.transN n x y : ℝ)*(G.dist x y : ℝ) ≤ C*(n:ℝ)^(1/dw) := by
+first moment of the transition law, with a constant chosen before the graph. -/
+theorem firstMoment_uniform {df dw c₁ c₂ : ℝ} (hdf : 0<df) (hdw : 2≤dw) (hc₁ : 0<c₁) (hc₂ : 0<c₂)
+    (CV : ℝ≥0) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (V : Type) [DecidableEq V] (G : WeightedGraph V),
+      (∀ (n : ℕ), 1≤n → ∀ x y, (G.heatKernel n x y:ℝ)≤c₁*(n:ℝ)^(-(df/dw))*
+        Real.exp (-c₂*((G.dist x y:ℝ)/(n:ℝ)^(1/dw))^(dw/(dw-1)))) →
+      (∀ (x : V) (r : ℝ), 1≤r → G.Vol x r≤CV*ENNReal.ofReal (r^df)) →
+      ∀ (n : ℕ), 1≤n → ∀ (x : V) (S : Finset V),
+        ∑ y ∈ S, (G.transN n x y : ℝ)*(G.dist x y : ℝ) ≤ C*(n:ℝ)^(1/dw) := by
   let θ := dw/(dw-1)
   have hθ : 1≤θ := (le_div_iff₀ (by linarith)).mpr (by linarith)
   have hdw' : 0 < dw := by linarith
   obtain ⟨A,hA,hAB⟩ := exp_two_pow_bound hc₂ hθ (show 0≤df+1 by linarith)
   let C := 1+c₁*CV*A
   have hC : 0 < C := by dsimp [C]; positivity
-  refine ⟨C,hC,fun n hn x S => ?_⟩
+  refine ⟨C,hC,?_⟩
+  intro V _ G hup hCV n hn x S
   let R := (n : ℝ)^(1/dw)
   have hn' : 0 < (n : ℝ) := by exact_mod_cast hn
   have hR : 1≤R := Real.one_le_rpow (by exact_mod_cast hn) (by positivity)
@@ -124,6 +127,16 @@ theorem firstMoment_of_upper {df dw c₁ c₂ : ℝ} (hdf : 0<df) (hdw : 2≤dw)
   simp only [he]
   exact (sum_le_tsum S).trans hFull
 
+/-- The first moment bound on a fixed graph. -/
+theorem firstMoment_of_upper {df dw c₁ c₂ : ℝ} (hdf : 0<df) (hdw : 2≤dw) (hc₁ : 0<c₁) (hc₂ : 0<c₂)
+    (hup : ∀ (n : ℕ), 1≤n → ∀ x y, (G.heatKernel n x y:ℝ)≤c₁*(n:ℝ)^(-(df/dw))*
+      Real.exp (-c₂*((G.dist x y:ℝ)/(n:ℝ)^(1/dw))^(dw/(dw-1))))
+    {CV : ℝ≥0} (hCV : ∀ (x : V) (r : ℝ), 1≤r → G.Vol x r≤CV*ENNReal.ofReal (r^df)) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (n : ℕ), 1≤n → ∀ (x : V) (S : Finset V),
+      ∑ y ∈ S, (G.transN n x y : ℝ)*(G.dist x y : ℝ) ≤ C*(n:ℝ)^(1/dw) := by
+  obtain ⟨C,hC,H⟩ := firstMoment_uniform hdf hdw hc₁ hc₂ CV
+  exact ⟨C,hC,H V G hup hCV⟩
+
 /-- The first moment of the heat kernel is bounded by the walk scale. -/
 theorem firstMoment_of_subGaussian {df dw : ℝ} (hSG : G.SubGaussian df dw) :
     ∃ C : ℝ, 0 < C ∧ ∀ (n : ℕ), 1≤n → ∀ (x : V) (S : Finset V),
@@ -138,24 +151,51 @@ def couplingTime (dw R : ℝ) : ℕ := 2*⌈(2*R)^dw⌉₊
 
 def couplingSet (n : ℕ) (x y : V) : Finset V := G.reach n x ∪ G.reach n y
 
-theorem coupling_scale_bounds {df dw : ℝ} (hconn : G.Connected) {ε : ℝ≥0}
-    (hLB : G.DiagLB ε) (hSG : G.SubGaussian df dw) :
-    ∃ a C : ℝ, 0<a ∧ a≤1/2 ∧ 0≤C ∧ ∀ R : ℝ, 1≤R →
+/-- A lower bound on the volume at real radii, for the finite-ball mass. -/
+private theorem VB_lower_real (hconn : G.Connected) {df : ℝ} {c : ℝ≥0}
+    (h : ∀ x (r : ℝ), 1≤r → (c:ℝ≥0∞)*ENNReal.ofReal (r^df)≤G.Vol x r) (x : V) {r : ℝ} (hr : 1≤r) :
+    (c:ℝ)*r^df ≤ G.VB ⌊r⌋₊ x := by
+  have hr' : 0≤r := by linarith
+  have he : G.Vol x r = ENNReal.ofReal (G.VB ⌊r⌋₊ x) := by
+    rw [← G.Vol_eq_ofReal_VB hconn,G.Vol_eq_tsum,G.Vol_eq_tsum]
+    refine tsum_congr fun y => ?_
+    by_cases hy : (G.dist x y : ℝ) ≤ r
+    · rw [ite_eq_left hy, ite_eq_left (show (G.dist x y : ℝ) ≤ (⌊r⌋₊ : ℝ) from by
+        exact_mod_cast Nat.le_floor hy)]
+    · rw [ite_eq_right hy,ite_eq_right (fun h => hy (h.trans (Nat.floor_le hr')))]
+  have hl := h x r hr
+  rw [he, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (by positivity)] at hl
+  exact (ENNReal.ofReal_le_ofReal_iff (G.VB_pos hconn _ _).le).mp hl
+
+/-- At the coupling time of scale `R`, the first moment is at most `C R` and transition laws
+from points at distance at most `R` share mass at least `a`. The constants depend only on the
+exponents and on the constants in (LB) and (SG). -/
+theorem coupling_scale_uniform {df dw c₁ c₂ c₃ c₄ : ℝ} (hdf : 0<df) (hdw2 : 2≤dw) (h1 : 0<c₁)
+    (h2 : 0<c₂) (h3 : 0<c₃) (h4 : 0<c₄) {ε : ℝ≥0} (hε : 0<ε) :
+    ∃ a C : ℝ, 0<a ∧ a≤1/2 ∧ 0≤C ∧ ∀ (V : Type) [DecidableEq V] (G : WeightedGraph V),
+      G.Connected → G.DiagLB ε → G.SubGaussianWith df dw c₁ c₂ c₃ c₄ → ∀ R : ℝ, 1≤R →
       (∀ x (S : Finset V),
         ∑ y ∈ S, (G.transN (couplingTime dw R) x y : ℝ)*(G.dist x y : ℝ) ≤ C*R) ∧
       (∀ x y, (G.dist x y : ℝ)≤R →
         a ≤ ∑ z ∈ G.couplingSet (couplingTime dw R) x y,
           min (G.transN (couplingTime dw R) x z : ℝ) (G.transN (couplingTime dw R) y z : ℝ)) := by
-  obtain ⟨D,hD,hM⟩ := G.firstMoment_of_subGaussian hSG
-  obtain ⟨c,hc,hl⟩ := G.heatKernel_two_mul_ge hLB hSG
-  obtain ⟨cV,_,hcV,_,hV⟩ := G.VB_growth_real hconn (G.volGrowth_of_SG hLB hSG)
+  obtain ⟨CV,hCV⟩ := vol_upper_uniform hdf hdw2 h3 h4
+  obtain ⟨D,hD,hM'⟩ := firstMoment_uniform hdf hdw2 h1 h2 CV
+  obtain ⟨c,hc,hl'⟩ := heatKernel_two_mul_ge_uniform hdf hdw2 h3 h4 hε
+  obtain ⟨cV',hcV',hV'⟩ := vol_lower_uniform hdf hdw2 h1 h2 h3 h4 hε
+  let cV : ℝ := cV'
+  have hcV : 0<cV := by exact_mod_cast hcV'
   let a := min (1/2 : ℝ) (c*4^(-df)*cV)
   have ha : 0<a := lt_min (by norm_num) (by positivity)
   refine ⟨a,8*D,ha,min_le_left _ _,by positivity,?_⟩
-  intro R hR
+  intro V _ G hconn hLB hSG R hR
+  have hM := hM' V G hSG.1 (hCV V G c₁ c₂ hSG)
+  have hl := hl' V G c₁ c₂ hLB hSG
+  have hV (x : V) (r : ℝ) (hr : 1≤r) : cV*r^df≤G.VB ⌊r⌋₊ x :=
+    G.VB_lower_real hconn (hV' V G hLB hSG) x hr
   let n := ⌈(2*R)^dw⌉₊
   let H := (n:ℝ)^(1/dw)
-  have hdw : 0 < dw := by linarith [hSG.2.1]
+  have hdw : 0 < dw := by linarith
   have h0 : 0 < R := by linarith
   have h2R : 1≤2*R := by linarith
   have hpow : 1≤(2*R)^dw := Real.one_le_rpow h2R hdw.le
@@ -173,7 +213,7 @@ theorem coupling_scale_bounds {df dw : ℝ} (hconn : G.Connected) {ε : ℝ≥0}
     rw [Real.mul_rpow (by norm_num) (by positivity),← Real.rpow_mul (by positivity),
       mul_one_div_cancel hdw.ne',Real.rpow_one]
     have h4 : (4:ℝ)^(1/dw)≤4 := Real.rpow_le_self_of_one_le (by norm_num)
-      ((div_le_iff₀ hdw).mpr (by linarith [hSG.2.1]))
+      ((div_le_iff₀ hdw).mpr (by linarith))
     nlinarith only [mul_le_mul_of_nonneg_right h4 (show 0≤2*R by positivity)]
   have hH : H≤4*R := by
     dsimp only [H]
@@ -181,7 +221,7 @@ theorem coupling_scale_bounds {df dw : ℝ} (hconn : G.Connected) {ε : ℝ≥0}
     rw [Real.mul_rpow (by norm_num) (by positivity),← Real.rpow_mul (by positivity),
       mul_one_div_cancel hdw.ne',Real.rpow_one]
     have h4 : (2:ℝ)^(1/dw)≤2 := Real.rpow_le_self_of_one_le (by norm_num)
-      ((div_le_iff₀ hdw).mpr (by linarith [hSG.2.1]))
+      ((div_le_iff₀ hdw).mpr (by linarith))
     nlinarith only [mul_le_mul_of_nonneg_right h4 (show 0≤2*R by positivity)]
   refine ⟨fun x S => (hM (2*n) (by omega) x S).trans ?_,?_⟩
   · have h := hsc ((2*n : ℕ):ℝ) (by push_cast; linarith) (Nat.cast_nonneg _)
@@ -198,7 +238,7 @@ theorem coupling_scale_bounds {df dw : ℝ} (hconn : G.Connected) {ε : ℝ≥0}
     have hx (z : V) (hz : z∈F) : b*(G.m z:ℝ) ≤ (G.transN (2*n) x z : ℝ) := by
       have h := hl n hn x z ((hd z hz).trans (by linarith))
       have he : b≤c*H^(-df) := mul_le_mul_of_nonneg_left
-        (Real.rpow_le_rpow_of_nonpos (by linarith : 0<H) hH (by linarith [hSG.1])) hc.le
+        (Real.rpow_le_rpow_of_nonpos (by linarith : 0<H) hH (by linarith)) hc.le
       exact (mul_le_mul_of_nonneg_right (he.trans h) (by positivity)).trans_eq (by
         exact_mod_cast G.heatKernel_mul_m (2*n) x z)
     have hy (z : V) (hz : z∈F) : b*(G.m z:ℝ) ≤ (G.transN (2*n) y z : ℝ) := by
@@ -207,7 +247,7 @@ theorem coupling_scale_bounds {df dw : ℝ} (hconn : G.Connected) {ε : ℝ≥0}
       rw [G.dist_comm' y x] at h₁
       have h := hl n hn y z (by linarith [hd z hz])
       have he : b≤c*H^(-df) := mul_le_mul_of_nonneg_left
-        (Real.rpow_le_rpow_of_nonpos (by linarith : 0<H) hH (by linarith [hSG.1])) hc.le
+        (Real.rpow_le_rpow_of_nonpos (by linarith : 0<H) hH (by linarith)) hc.le
       exact (mul_le_mul_of_nonneg_right (he.trans h) (by positivity)).trans_eq (by
         exact_mod_cast G.heatKernel_mul_m (2*n) y z)
     have hsub : F⊆S := by
@@ -227,10 +267,23 @@ theorem coupling_scale_bounds {df dw : ℝ} (hconn : G.Connected) {ε : ℝ≥0}
         calc
           _ = c*4^(-df)*cV*1 := by ring
           _ = _ := by rw [← hcancel]; ring
-      _ ≤ b*G.VB ⌊R⌋₊ x := mul_le_mul_of_nonneg_left (hV x R hR).1 hb.le
+      _ ≤ b*G.VB ⌊R⌋₊ x := mul_le_mul_of_nonneg_left (hV x R hR) hb.le
       _ = ∑ z ∈ F,b*(G.m z : ℝ) := by rw [VB,Finset.mul_sum]
       _ ≤ ∑ z ∈ F,min (G.transN (2*n) x z : ℝ) (G.transN (2*n) y z : ℝ) :=
         Finset.sum_le_sum fun z hz => le_min (hx z hz) (hy z hz)
       _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg hsub fun _ _ _ => le_min (by positivity) (by positivity)
+
+/-- The coupling bounds on a fixed graph. -/
+theorem coupling_scale_bounds {df dw : ℝ} (hconn : G.Connected) {ε : ℝ≥0}
+    (hLB : G.DiagLB ε) (hSG : G.SubGaussian df dw) :
+    ∃ a C : ℝ, 0<a ∧ a≤1/2 ∧ 0≤C ∧ ∀ R : ℝ, 1≤R →
+      (∀ x (S : Finset V),
+        ∑ y ∈ S, (G.transN (couplingTime dw R) x y : ℝ)*(G.dist x y : ℝ) ≤ C*R) ∧
+      (∀ x y, (G.dist x y : ℝ)≤R →
+        a ≤ ∑ z ∈ G.couplingSet (couplingTime dw R) x y,
+          min (G.transN (couplingTime dw R) x z : ℝ) (G.transN (couplingTime dw R) y z : ℝ)) := by
+  obtain ⟨hdf,hdw,c₁,c₂,c₃,c₄,h1,h2,h3,h4,h⟩ := hSG
+  obtain ⟨a,C,ha,ha',hC,H⟩ := coupling_scale_uniform hdf hdw h1 h2 h3 h4 hLB.1
+  exact ⟨a,C,ha,ha',hC,H V G hconn hLB h⟩
 
 end WeakMono.WeightedGraph

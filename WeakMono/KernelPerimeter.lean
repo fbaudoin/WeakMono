@@ -17,6 +17,7 @@ def atomMass (A : Set V) : ℝ≥0∞ := ∑' x, A.indicator (fun x => (μ x:ℝ
 def kernelSetPerimeter (k : ℕ → V → V → ℝ≥0∞) (α : ℝ) (A : Set V) : ℝ≥0∞ :=
   besov μ k 1 α (A.indicator (fun _ => (1:ℝ)))
 
+omit [Countable V] in
 theorem kernelSetPerimeter_finite (k : ℕ → V → V → ℝ≥0∞) (α : ℝ) (F : Finset V) :
     kernelSetPerimeter μ k α (F:Set V)=kernelPerimeter μ k α F := by
   unfold kernelSetPerimeter kernelPerimeter
@@ -24,12 +25,14 @@ theorem kernelSetPerimeter_finite (k : ℕ → V → V → ℝ≥0∞) (α : ℝ
   funext x
   simp [Set.indicator_apply]
 
+omit [Countable V] in
 theorem atomMass_finite (F : Finset V) : atomMass μ (F:Set V)=ENNReal.ofReal (∑ x ∈ F,(μ x:ℝ)) := by
   rw [atomMass,tsum_eq_sum (s := F),ENNReal.ofReal_sum_of_nonneg (by intros; positivity)]
   · exact Finset.sum_congr rfl fun x hx => by simp [hx]
   · intro x hx
     simp [hx]
 
+omit [Countable V] in
 theorem ellpNorm_indicator_eq_atomMass {p : ℝ} (hp : 0<p) (A : Set V) :
     ellpNorm μ p (A.indicator (fun _ => (1:ℝ)))=(atomMass μ A)^(1/p) := by
   unfold ellpNorm atomMass
@@ -37,11 +40,13 @@ theorem ellpNorm_indicator_eq_atomMass {p : ℝ} (hp : 0<p) (A : Set V) :
   refine tsum_congr fun x => ?_
   by_cases h : x∈A <;> simp [h,ENNReal.zero_rpow_of_pos hp]
 
+omit [Countable V] in
 theorem memEllp_one_indicator_of_mass_lt_top (A : Set V) (hA : atomMass μ A<⊤) :
     MemEllp μ 1 (A.indicator (fun _ => (1:ℝ))) := by
   rw [MemEllp,ellpNorm_indicator_eq_atomMass μ one_pos,div_one,ENNReal.rpow_one]
   exact hA
 
+omit [Countable V] in
 theorem supNorm_indicator_eq_one {A : Set V} (hA : A.Nonempty) :
     supNorm (A.indicator (fun _ => (1:ℝ)))=1 := by
   obtain ⟨x,hx⟩ := hA
@@ -52,6 +57,7 @@ theorem supNorm_indicator_eq_one {A : Set V} (hA : A.Nonempty) :
   · exact (show ENNReal.ofReal |A.indicator (fun _ => (1:ℝ)) x|=1 by simp [hx]).ge.trans
       (le_iSup (fun y => ENNReal.ofReal |A.indicator (fun _ => (1:ℝ)) y|) x)
 
+omit [Countable V] in
 theorem atomMass_superlevel_lt_top {f : V → ℝ} (hf : MemEllp μ 1 f) {t : ℝ} (ht : 0<t) :
     atomMass μ {x | t<f x}<⊤ := by
   have h : ENNReal.ofReal t*atomMass μ {x | t<f x}≤ellpNorm μ 1 f := by
@@ -59,15 +65,16 @@ theorem atomMass_superlevel_lt_top {f : V → ℝ} (hf : MemEllp μ 1 f) {t : �
     rw [div_one,ENNReal.rpow_one,← ENNReal.tsum_mul_left]
     refine tsum_le_tsum fun x => ?_
     by_cases hx : t<f x
-    · simp only [Set.indicator_apply,Set.mem_setOf_eq,hx,ite_true]
+    · simp only [Set.indicator_apply,Set.mem_ofPred_eq,hx,ite_true]
       rw [ENNReal.rpow_one]
       exact mul_le_mul_left (ENNReal.ofReal_le_ofReal (hx.le.trans (le_abs_self _))) _
-    · simp [Set.indicator_apply,hx]
+    · simp [hx]
   by_contra hn
   have e : atomMass μ {x | t<f x}=⊤ := top_unique (not_lt.mp hn)
   rw [e,ENNReal.mul_top (ENNReal.ofReal_pos.mpr ht).ne'] at h
   exact hf.not_ge h
 
+omit [Countable V] in
 private theorem absPart_Nfun_le (k : ℕ → V → V → ℝ≥0∞) (f : V → ℝ) :
     Nfun μ k 1 1 (fun x => |f x|)≤Nfun μ k 1 1 f := by
   have h := Nfun_comp_le (m := μ) k one_pos lipschitzWith_one_norm 1 f
@@ -75,6 +82,7 @@ private theorem absPart_Nfun_le (k : ℕ → V → V → ℝ≥0∞) (f : V → 
   rw [← he]
   simpa only [ENNReal.coe_one,one_mul] using h
 
+omit [Countable V] in
 private theorem cappedAbs_Nfun_le (k : ℕ → V → V → ℝ≥0∞) (f : V → ℝ) (L : ℝ) :
     Nfun μ k 1 1 (fun x => min |f x| L)≤Nfun μ k 1 1 f := by
   have h (a b : ℝ) : |min a L-min b L|≤|a-b| := by
@@ -96,6 +104,7 @@ private theorem cappedAbs_Nfun_le (k : ℕ → V → V → ℝ≥0∞) (f : V �
   exact tsum_le_tsum fun x => tsum_le_tsum fun y => mul_le_mul_left
     (ENNReal.ofReal_le_ofReal ((h _ _).trans (abs_abs_sub_abs_le_abs_sub _ _))) _
 
+omit [Countable V] in
 private theorem finite_level_control {g : V → ℝ} {f : V → ℝ} (hf : MemEllp μ 1 f)
     (hg : ∀ x, 0≤g x) (hgf : ∀ x, g x≤|f x|) :
     MemEllp μ 1 g := by
@@ -219,14 +228,16 @@ theorem supNorm_one_iff_set_perimeter {k : ℕ → V → V → ℝ≥0∞} {α :
     rw [lintegral_Ioi_indicator_Iio (hg x),lintegral_const_mul' _ _ ENNReal.coe_ne_top,← Nfun_one_coarea (m := μ) k 1 hg] at H
     exact H.trans (mul_le_mul_right ((absPart_Nfun_le μ k f).trans (Nfun_one_le_besov k f)) _)
 
+omit [Countable V] in
 /-- A set of finite mass is finite if every atom has a uniform positive lower bound. -/
 theorem finite_of_atomMass_lt_top {m₀ : ℝ} (hm₀ : 0<m₀) (hm : ∀ x, m₀≤(μ x:ℝ))
     {A : Set V} (hA : atomMass μ A<⊤) : A.Finite := by
   refine (ENNReal.finite_const_le_of_tsum_ne_top hA.ne (ENNReal.ofReal_pos.mpr hm₀).ne').subset ?_
   intro x hx
-  rw [Set.mem_setOf_eq, Set.indicator_of_mem hx, ← ENNReal.ofReal_coe_nnreal]
+  rw [Set.mem_ofPred_eq, Set.indicator_of_mem hx, ← ENNReal.ofReal_coe_nnreal]
   exact ENNReal.ofReal_le_ofReal (hm x)
 
+omit [Countable V] in
 /-- The two-sided comparison between kernel perimeter and one-step energy. -/
 theorem kernelSetPerimeter_comparison {k : ℕ → V → V → ℝ≥0∞} {α : ℝ} (hP : PropP μ k 1 α) :
     ∃ C : ℝ≥0, ∀ A : Set V, atomMass μ A<⊤ →
@@ -236,6 +247,7 @@ theorem kernelSetPerimeter_comparison {k : ℕ → V → V → ℝ≥0∞} {α :
   exact ⟨C,fun A hA => ⟨Nfun_one_le_besov k _,besov_le_of_propP hC _
     (memEllp_one_indicator_of_mass_lt_top μ A hA)⟩⟩
 
+omit [Countable V] in
 /-- The sum across the cut includes both orientations even for asymmetric kernels. -/
 theorem Nfun_one_indicator_eq_cut (k : ℕ → V → V → ℝ≥0∞) (n : ℕ) (A : Set V) :
     Nfun μ k 1 n (A.indicator (fun _ => (1:ℝ))) =

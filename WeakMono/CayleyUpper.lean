@@ -10,6 +10,7 @@ namespace WeakMono
 
 variable {V : Type} [DecidableEq V]
 
+omit [DecidableEq V] in
 theorem absPairing_le_l2 {F : Finset V} {f g : V → ℝ} (hf : SupportedOn f F) (hg : SupportedOn g F) :
     (∑ z ∈ F,|f z*g z|)≤l2Norm f*l2Norm g := by
   apply le_of_sq_le_sq _ (mul_nonneg (l2Norm_nonneg _) (l2Norm_nonneg _))
@@ -21,6 +22,7 @@ namespace WeightedGraph
 
 variable (G : WeightedGraph V)
 
+omit [DecidableEq V] in
 /-- In an inner product of two localized functions, each term comes from
 the tail of one of the functions once the centers are separated. -/
 theorem sumPairing_le_tails (hconn : G.Connected) {F : Finset V} {f g : V → ℝ}

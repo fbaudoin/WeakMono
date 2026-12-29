@@ -10,7 +10,7 @@ namespace WeakMono
 
 variable {V : Type} (μ : V → ℝ≥0)
 
-/-- The weighted (L^r) norm, including the supremum at (r=\infty). -/
+/-- The weighted `ℓ^r` norm, including the supremum norm at `r = ∞`. -/
 def normAtExponent (r : ℝ≥0∞) (f : V → ℝ) : ℝ≥0∞ :=
   if r=⊤ then supNorm f else ellpNorm μ r.toReal f
 
@@ -108,7 +108,7 @@ private theorem exponent_relation {p α δ b θ t : ℝ} (hp : 0<p) (hδ : 0<δ)
     (h : t=θ*(1/p-α/δ)+(1-θ)/b) :
     (1-b*t)*(p*δ)=θ*(p*δ+b*(p*α-δ)) := by
   have he : p*δ*(1/p-α/δ)=δ-p*α := by
-    field_simp <;> ring
+    field_simp
   have H := congrArg (b*·) h
   change b*t=b*(θ*(1/p-α/δ)+(1-θ)/b) at H
   rw [mul_add,mul_comm b ((1-θ)/b),div_mul_cancel₀ _ hb.ne'] at H
@@ -118,7 +118,7 @@ private theorem exponent_relation {p α δ b θ t : ℝ} (hp : 0<p) (hδ : 0<δ)
     _ = _ := by rw [he]; ring
 
 /-- Theorem 2.6. Both exponents can take the value infinity, with
-(1/\infty=0). At `θ=1` the zeroth power of the input norm is one. -/
+`1/∞ = 0`. At `θ=1` the zeroth power of the input norm is one. -/
 theorem abstract_gagliardoNirenberg [Countable V] {k : ℕ → V → V → ℝ≥0∞}
     (hk : IsAveraging μ k) {p α δ CU m₀ θ : ℝ} {a b : ℝ≥0∞}
     (hp : 1≤p) (hα : 0<α) (hδ : 0<δ) (hCU : 0<CU)
@@ -130,7 +130,7 @@ theorem abstract_gagliardoNirenberg [Countable V] {k : ℕ → V → V → ℝ�
     ∃ C : ℝ≥0∞, C≠⊤ ∧ ∀ f : V → ℝ, MemEllp μ p f →
       normAtExponent μ a f≤C*normAtExponent μ b f^(1-θ)*Nfun μ k p 1 f^θ := by
   have hp' : 0<p := by linarith
-  have hi : p*δ*(1/p-α/δ)=δ-p*α := by field_simp <;> ring
+  have hi : p*δ*(1/p-α/δ)=δ-p*α := by field_simp
   by_cases hat : a=⊤
   · subst a
     simp only [ENNReal.toReal_top,div_zero] at hrel
@@ -291,7 +291,7 @@ private theorem le_infTimeEnergy_rpow {k : ℕ → V → V → ℝ≥0∞} {p θ
     (h : ∀ s : ℕ, 1≤s → A≤B*Nfun μ k p s f^θ)
     (hfin : B≠⊤ ∨ infTimeEnergy μ k p f≠0) :
     A≤B*infTimeEnergy μ k p f^θ := by
-  haveI : Nonempty {n : ℕ // 1≤n} := ⟨⟨1,le_rfl⟩⟩
+  have : Nonempty {n : ℕ // 1≤n} := ⟨⟨1,le_rfl⟩⟩
   rw [infTimeEnergy,ENNReal.iInf_rpow_of_pos hθ,ENNReal.mul_iInf]
   · exact le_iInf fun s => h s.val s.property
   · intro hB hE
@@ -302,7 +302,7 @@ private theorem le_infTimeEnergy_rpow {k : ℕ → V → V → ℝ≥0∞} {p θ
     exact (hfin.elim (fun h => h hB) (fun h => h hF)).elim
 
 /-- In the weak-monotonicity regime the infimum of all reference energies
-is positive for every nonzero (\ell^p) function. -/
+is positive for every nonzero `ℓ^p` function. -/
 theorem infTimeEnergy_pos [Countable V] {k : ℕ → V → V → ℝ≥0∞} (hk : IsAveraging μ k)
     {p α δ CU m₀ : ℝ} (hp : 1≤p) (hα : 0<α) (hδ : 0<δ) (hCU : 0<CU)
     (hU : ∀ n : ℕ, 1≤n → ∀ x y, k n x y≤ENNReal.ofReal (CU*(n:ℝ)^(-δ)))

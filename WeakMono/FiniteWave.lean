@@ -71,7 +71,7 @@ private theorem signAverage_tail {n : ℕ} (hn : 0<n) (d : ℝ) (hd : 0≤d) :
   have he : -a*d+(n:ℝ)*(a^2/2)=-(d^2)/(2*n) := by
     dsimp only [a]
     field_simp
-    <;> ring
+    ring
   calc
     _ ≤ Real.exp (-a*d)*Real.exp (a^2/2)^n + Real.exp (-a*d)*Real.exp (a^2/2)^n :=
       add_le_add (mul_le_mul_of_nonneg_left hcosh (Real.exp_nonneg _))
@@ -93,9 +93,11 @@ private theorem Pf_smul' (n : ℕ) (a : ℝ) (u : W → ℝ) : H.Pf n (a • u)=
   simp_rw [mul_left_comm _ a]
   rw [Finset.mul_sum]
 
+omit [DecidableEq W] in
 private theorem ip_add_left' (u v w : W → ℝ) : H.ip (u+v) w=H.ip u w+H.ip v w := by
   simp [ip,add_mul,Finset.sum_add_distrib]
 
+omit [DecidableEq W] in
 private theorem ip_add_right' (u v w : W → ℝ) : H.ip u (v+w)=H.ip u v+H.ip u w := by
   rw [H.ip_comm u,H.ip_add_left',H.ip_comm v,H.ip_comm w]
 

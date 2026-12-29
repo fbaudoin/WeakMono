@@ -412,7 +412,7 @@ theorem ball_exit_tail_of_resistance (hconn : G.Connected) {df κ : ℝ} (hdf : 
       rw [Real.div_rpow (by positivity) hL.le,Real.mul_rpow hM.le hn'.le,
         Real.div_rpow hL.le (by positivity), ← Real.rpow_mul hn'.le,
         show 1/β*(β/(β-1)) = 1/(β-1) by field_simp,
-        show β/(β-1) = 1+1/(β-1) by field_simp <;> ring, Real.rpow_add hL,Real.rpow_one]
+        show β/(β-1) = 1+1/(β-1) by field_simp; ring, Real.rpow_add hL,Real.rpow_one]
       simp only [div_eq_mul_inv,mul_inv_rev,inv_inv]
       ring
     rw [he] at hlower

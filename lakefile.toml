@@ -1,6 +1,10 @@
 name = "WeakMono"
 defaultTargets = ["WeakMono", "Audit"]
 
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+
 [[require]]
 name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4"

@@ -1,8 +1,10 @@
 import WeakMono.Basic
 
 /-!
-Supplementary certificates for the arXiv v1 manuscript.
-`lake build` checks these certificates through the `WeakMono` library.
+# Cutoff bounds from lower volume growth, and the range of the product Sobolev exponent
+
+Proposition 7.4 with lower volume growth as its only volume hypothesis, the inequality
+`d_w ≤ d_f + 1`, and the regular product Sobolev inequality of Corollary 8.7.
 -/
 
 open scoped ENNReal NNReal Real
@@ -155,7 +157,7 @@ private theorem admissible_ge_of_cutoffs (hconn : G.Connected) {df : ℝ} (hdf :
   nlinarith
 
 /-- The cutoff lower bound in Proposition 7.4 uses only lower volume growth. -/
-theorem draft_critical_cutoffs (hconn : G.Connected) {df : ℝ} (hdf : 0 < df)
+theorem critB_ge_of_cutoffs (hconn : G.Connected) {df : ℝ} (hdf : 0 < df)
     {cV : ℝ≥0} (hcV : 0 < cV)
     (hVol : ∀ x (r : ℝ), 1 ≤ r →
       (cV : ℝ≥0∞) * ENNReal.ofReal (r ^ df) ≤ G.Vol x r)
@@ -171,7 +173,7 @@ theorem draft_critical_cutoffs (hconn : G.Connected) {df : ℝ} (hdf : 0 < df)
 
 /-- The walk-dimension restriction used for the product Sobolev exponent.
 It follows already from the certified value of the ball exponent at `p = 2`. -/
-theorem draft_walk_dimension_le (hconn : G.Connected) [Nonempty V]
+theorem walkDimension_le_add_one (hconn : G.Connected) [Nonempty V]
     {ε : ℝ≥0} (hLB : G.DiagLB ε) {df dw : ℝ} (hSG : G.SubGaussian df dw) :
     dw ≤ df + 1 := by
   have hp : (1 : ℝ) ≤ 2 := by norm_num
@@ -182,12 +184,12 @@ theorem draft_walk_dimension_le (hconn : G.Connected) [Nonempty V]
 
 /-- Positivity of the denominator in the product Sobolev exponent outside the
 exceptional case. The number of factors is `n + 1`. -/
-theorem draft_product_sobolev_range (hconn : G.Connected) [Nonempty V]
+theorem product_sobolev_range (hconn : G.Connected) [Nonempty V]
     {ε : ℝ≥0} (hLB : G.DiagLB ε) {df dw : ℝ} (hSG : G.SubGaussian df dw)
     (hdf : 1 ≤ df) {p : ℝ} (hp1 : 1 ≤ p) (hp2 : p ≤ 2)
     (n : ℕ) (hn : 1 ≤ n) (hex : ¬ (n = 1 ∧ p = 2 ∧ df = 1 ∧ dw = 2)) :
     (p - 1) * (dw - df) < n * df := by
-  have hκ : dw - df ≤ 1 := by linarith [G.draft_walk_dimension_le hconn hLB hSG]
+  have hκ : dw - df ≤ 1 := by linarith [G.walkDimension_le_add_one hconn hLB hSG]
   have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
   have hleft : (p - 1) * (dw - df) ≤ p - 1 := by
     nlinarith [mul_nonpos_of_nonneg_of_nonpos (show 0 ≤ p - 1 by linarith)
@@ -203,31 +205,19 @@ theorem draft_product_sobolev_range (hconn : G.Connected) [Nonempty V]
   exact hex ⟨hnEq, hp, hdfEq, by linarith⟩
 
 
-/-- The product Sobolev inequality with explicit regularity and interpolation hypotheses.
-`product_sobolev_strongly_recurrent` in `WeakMono.Consequences` supplies both estimates. -/
-theorem draft_product_sobolev (hconn : G.Connected) [Nonempty V]
+/-- The product Sobolev inequality deduced from the weak Bakry–Émery estimate.
+`product_sobolev_strongly_recurrent` derives that estimate from the graph hypotheses. -/
+theorem product_sobolev_of_wBE (hconn : G.Connected) [Nonempty V]
     {ε ε₀ : ℝ≥0} (hLB : G.DiagLB ε) (hEdge : G.EdgeLB ε₀)
     {df dw : ℝ} (hSG : G.SubGaussian df dw) (hdf : 1 ≤ df) (hdfw : df < dw)
     (hw : G.WeakBE dw (dw - df)) {p : ℝ} (hp1 : 1 ≤ p) (hp2 : p ≤ 2)
-    (hRT : 1 < p → RieszThorinHyp) (n : ℕ) (hn : 1 ≤ n)
+    (n : ℕ) (hn : 1 ≤ n)
     (hex : ¬ (n = 1 ∧ p = 2 ∧ df = 1 ∧ dw = 2)) :
     ∃ C : ℝ≥0, ∀ F : TPow V n → ℝ, MemEllp (G.tpow n).m p F →
       ellpNorm (G.tpow n).m (p * ((n + 1) * df) / (n * df - (p - 1) * (dw - df))) F ≤
         C * (G.tpow n).gradNorm p F :=
-  G.sobolev_tpow hconn hLB hEdge hSG hdfw hw hp1 hp2 hRT n
-    (G.draft_product_sobolev_range hconn hLB hSG hdf hp1 hp2 n hn hex)
+  G.sobolev_tpow hconn hLB hEdge hSG hdfw hw hp1 hp2 n
+    (G.product_sobolev_range hconn hLB hSG hdf hp1 hp2 n hn hex)
 
-
-/-- The heat admissibility set is nonempty on every weighted graph for every
-`p ≥ 1`, independently of the stronger exponents in Theorem A. -/
-theorem draft_heat_propP_one {p : ℝ} (hp : 1 ≤ p) : PropP G.m G.heatK p 1 := by
-  refine ⟨1, fun f _ n _ => ?_⟩
-  simpa [NH] using G.NH_mul_le hp n 1 f
 
 end WeakMono.WeightedGraph
-
-#print axioms WeakMono.WeightedGraph.draft_critical_cutoffs
-#print axioms WeakMono.WeightedGraph.draft_walk_dimension_le
-#print axioms WeakMono.WeightedGraph.draft_product_sobolev_range
-#print axioms WeakMono.WeightedGraph.draft_product_sobolev
-#print axioms WeakMono.WeightedGraph.draft_heat_propP_one

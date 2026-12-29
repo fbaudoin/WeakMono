@@ -57,7 +57,7 @@ private theorem supported_uniform_bound_of_finite [Countable V] {τ m₀ : ℝ} 
       supNorm f≤C*atomMass μ A^τ*(⨅ s : {n : ℕ // 1≤n}, E s.val f) := by
   obtain ⟨C,hC,H⟩ := h
   refine ⟨ENNReal.ofReal (max C 1), ENNReal.ofReal_ne_top,fun f A hF hA => ?_⟩
-  haveI : Nonempty {n : ℕ // 1≤n} := ⟨⟨1,le_rfl⟩⟩
+  have : Nonempty {n : ℕ // 1≤n} := ⟨⟨1,le_rfl⟩⟩
   have hCoeff : ENNReal.ofReal (max C 1)*atomMass μ A^τ≠⊤ :=
     ENNReal.mul_ne_top ENNReal.ofReal_ne_top (ENNReal.rpow_ne_top_of_nonneg hτ hA.ne)
   rw [ENNReal.mul_iInf (fun h _ => (hCoeff h).elim)]

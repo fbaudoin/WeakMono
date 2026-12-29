@@ -7,7 +7,7 @@ import WeakMono.ReversibleMoment
 
 The crossing-resistance bounds determine the walk dimension. The point
 resistance and cutoff estimates then establish the two-sided heat-kernel
-bounds on exactly the weighted graph of the manuscript's carpet example.
+bounds on exactly the weighted graph of the paper's carpet example.
 -/
 
 open scoped NNReal ENNReal
@@ -58,7 +58,7 @@ theorem graph_critical_le_two {p : ℝ} (hp₁ : 1 ≤ p) (hp₂ : p ≤ 2) :
     rw [walkDimension_sub_volume]
     exact graph_weakBE
   have h := graph.critical_strongly_recurrent_le_two graph_connected graph_diagLB graph_subGaussian
-    volume_lt_walk hw hp₁ hp₂ (fun _ => WeightedGraph.rieszThorin_finite)
+    volume_lt_walk hw hp₁ hp₂
   rwa [walkDimension_sub_volume] at h
 
 /-- Critical-exponent bounds on the concrete carpet for `p ≥ 2`. -/
@@ -70,7 +70,7 @@ theorem graph_critical_ge_two {p : ℝ} (hp : 2 ≤ p) :
     rw [walkDimension_sub_volume]
     exact graph_weakBE
   obtain ⟨hl,hu⟩ := graph.critical_strongly_recurrent_ge_two graph_connected graph_diagLB
-    graph_subGaussian volume_lt_walk.le hw hp (fun h => WeightedGraph.npssBound_real h)
+    graph_subGaussian volume_lt_walk.le hw hp
   rw [walkDimension_sub_volume] at hl
   exact ⟨hl,hu,graph.critB_eq_dw_mul_critH graph_connected graph_diagLB graph_subGaussian (by linarith)⟩
 

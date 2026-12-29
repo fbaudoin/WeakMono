@@ -7,8 +7,17 @@ import WeakMono.CarpetSpatial
 # The graph of the planar Vicsek set
 
 A square is retained when each pair of ternary digits is one of the four
-corners or the center. Two vertices are adjacent when their unit squares meet
-at a corner. Across two different blocks there is at most one edge.
+corners or the center. The vertices are the retained unit squares, and two of
+them are adjacent when they meet at a corner. Across two different blocks
+there is at most one edge.
+
+Another common model takes the centres and the corners of the retained squares
+as vertices and joins each centre to its four corners. The map that sends a
+square to its centre is a rough isometry: it doubles the graph distance, and
+every corner is adjacent to a centre. Proposition 7.10 (`crit_roughIsometry`)
+compares the critical exponents of two graphs related in this way, when both
+satisfy (LB) and the sub-Gaussian estimates. The library proves the results of
+Example 8.3 for the graph of squares and does not define the second graph.
 -/
 
 open scoped Classical NNReal ENNReal

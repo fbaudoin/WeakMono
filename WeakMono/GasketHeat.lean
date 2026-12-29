@@ -117,7 +117,7 @@ theorem graph_critical_one :
     PropP graph.m graph.heatK 1 (volumeDimension/walkDimension) ∧
       graph.critH 1=volumeDimension/walkDimension ∧ graph.BallAdmissible 1 volumeDimension ∧
       graph.critB 1=volumeDimension := by
-  apply graph.critical_gasket_type_one graph_connected graph_diagLB graph_subGaussian points
+  apply graph.critical_one_of_bounded_gradient graph_connected graph_diagLB graph_subGaussian points
   · intro K
     obtain ⟨m,hm⟩ := pow_unbounded_of_one_lt K (by norm_num : (1:ℝ)<3)
     exact ⟨m,hm.le.trans ((by linarith [pow_nonneg (by norm_num : (0:ℝ)≤3) m] :
@@ -141,7 +141,7 @@ theorem graph_critical_le_two {p : ℝ} (hp₁ : 1 ≤ p) (hp₂ : p ≤ 2) :
     rw [walkDimension_sub_volume]
     exact graph_weakBE
   have h := graph.critical_strongly_recurrent_le_two graph_connected graph_diagLB graph_subGaussian
-    volume_lt_walk hw hp₁ hp₂ (fun _ => WeightedGraph.rieszThorin_finite)
+    volume_lt_walk hw hp₁ hp₂
   rwa [walkDimension_sub_volume] at h
 
 theorem graph_critical_ge_two {p : ℝ} (hp : 2 ≤ p) :
@@ -152,7 +152,7 @@ theorem graph_critical_ge_two {p : ℝ} (hp : 2 ≤ p) :
     rw [walkDimension_sub_volume]
     exact graph_weakBE
   obtain ⟨hl,hu⟩ := graph.critical_strongly_recurrent_ge_two graph_connected graph_diagLB
-    graph_subGaussian volume_lt_walk.le hw hp (fun h => WeightedGraph.npssBound_real h)
+    graph_subGaussian volume_lt_walk.le hw hp
   rw [walkDimension_sub_volume] at hl
   exact ⟨hl,hu,graph.critB_eq_dw_mul_critH graph_connected graph_diagLB graph_subGaussian (by linarith)⟩
 

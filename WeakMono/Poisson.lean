@@ -1,5 +1,5 @@
 import WeakMono.Dirichlet
-import WeakMono.Interpolation
+import WeakMono.Basic
 import WeakMono.Resistance
 
 /-!
@@ -16,6 +16,7 @@ namespace WeakMono.WeightedGraph
 
 variable {V : Type} [DecidableEq V] (G : WeightedGraph V)
 
+omit [DecidableEq V] in
 /-- Positive-dimensional volume growth forces every finite set to have a
 nonempty complement. -/
 theorem exists_outside_of_volGrowth {df : ℝ} (hdf : 0 < df) (hV : G.VolGrowth df)
@@ -45,28 +46,35 @@ theorem exists_outside_of_volGrowth {df : ℝ} (hdf : 0 < df) (hV : G.VolGrowth 
   rw [he] at h
   linarith
 
-/-- The local Poisson estimate of Lemma 5.6 from the graph hypotheses. -/
-theorem localPoissonEst_of_subGaussian (hconn : G.Connected) {ε : ℝ≥0}
-    (hLB : G.DiagLB ε) {df dw : ℝ} (hSG : G.SubGaussian df dw) (hdfw : df < dw) :
-    G.LocalPoissonEst dw df := by
-  obtain ⟨A,hA,hpoint⟩ := G.point_resistance_upper_of_subGaussian hconn hLB hSG hdfw
-  obtain ⟨B,_,hB,_,hcut⟩ := G.heat_cutoff_uniform hconn hLB hSG (show (0 : ℝ) ≤ 0 from le_rfl)
-    G.edgeSmoothing_zero
-  have hV := G.volGrowth_of_SG hLB hSG
-  refine ⟨8*A*B,fun R hR x y hxy u M L hM hL => ?_⟩
+/-- The local Poisson estimate of Lemma 5.6. The constant depends only on the exponents and
+the constants in (LB) and (SG). -/
+theorem localPoissonEst_uniform {df dw c₁ c₂ c₃ c₄ : ℝ} (hdf : 0 < df) (hdw : 2 ≤ dw)
+    (h1 : 0 < c₁) (h2 : 0 < c₂) (h3 : 0 < c₃) (h4 : 0 < c₄) {ε : ℝ≥0} (hε : 0 < ε)
+    (hdfw : df < dw) :
+    ∃ C : ℝ, ∀ (V : Type) [DecidableEq V] (G : WeightedGraph V),
+      G.Connected → G.DiagLB ε → G.SubGaussianWith df dw c₁ c₂ c₃ c₄ → G.LocalPoissonEstWith dw df C := by
+  obtain ⟨A,hA,hpoint'⟩ := point_resistance_upper_uniform hdf hdw h1 h2 h3 h4 hε hdfw
+  obtain ⟨B,_,_,hB,_,_,hcut'⟩ := heat_cutoff_localized_uniform hdf hdw h1 h2 h3 h4 hε
+    (show (0 : ℝ) ≤ 0 from le_rfl) 2
+  refine ⟨8*A*B,?_⟩
+  intro V _ G hconn hLB hSG R hR x y hxy u M L hM hL
+  have hpoint := hpoint' V G hconn hLB hSG
+  have hcut := hcut' V G hconn hLB hSG G.edgeSmoothingWith_zero
+  have hSG' : G.SubGaussian df dw := ⟨hdf, hdw, c₁, c₂, c₃, c₄, h1, h2, h3, h4, hSG⟩
+  have hV := G.volGrowth_of_SG hLB hSG'
   have hm : 0 ≤ M := (abs_nonneg _).trans (hM x)
   have hl : 0 ≤ L := (abs_nonneg _).trans (hL x)
   have hR' : 0 < R := by linarith
   let r := (G.dist x y : ℝ)
   let κ := dw-df
   have hκ : 0 < κ := sub_pos.mpr hdfw
-  obtain ⟨f,D,hsupp,hball,hvol,_,hhalf,_,henergy,_⟩ := hcut y R hR
+  obtain ⟨f,D,hsupp,_,hball,hvol,_,hhalf,_,henergy,_⟩ := hcut y R hR
   have hxD : x ∈ D := hball ((G.mem_ballF hconn).mpr (Nat.le_floor (by rwa [G.dist_comm' y x])))
   have hyB : y ∈ G.ballF ⌊R⌋₊ y := (G.mem_ballF hconn).mpr (by simp [G.dist_self'])
   have hyD : y ∈ D := hball hyB
   let a : ↥D := ⟨x,hxD⟩
   let b : ↥D := ⟨y,hyD⟩
-  have hD := G.exists_outside_of_volGrowth hSG.1 hV y D
+  have hD := G.exists_outside_of_volGrowth hdf hV y D
   let g := G.dirGreen hconn D hD
   let d := g a - g b
   let Q := 2*A*r^κ
@@ -75,7 +83,7 @@ theorem localPoissonEst_of_subGaussian (hconn : G.Connected) {ε : ℝ≥0}
     have h := G.dirGreen_diff_bounds hconn D hD a b x
     exact sub_nonneg.mpr (h.2.2.1.trans h.2.2.2)
   have hDir := G.dirGreen_dipole_energy hconn D hD a b
-  have hA' := hpoint (dirExtend D d) (dirExtend_support_finite d) (2*(d a-d b))
+  have hA' := hpoint (dirExtend D d) (2*(d a-d b))
     (by positivity) hDir.le x y
   change (dirExtend D d a-dirExtend D d b)^2 ≤ _ at hA'
   rw [dirExtend_mem,dirExtend_mem] at hA'
@@ -126,6 +134,39 @@ theorem localPoissonEst_of_subGaussian (hconn : G.Connected) {ε : ℝ≥0}
       dsimp only [Q]
       nlinarith [mul_nonneg (show 0 ≤ 6*A*B*r^κ*R^df by positivity) hl]
 
+/-- The local Poisson estimate on a fixed graph. -/
+theorem localPoissonEst_of_subGaussian (hconn : G.Connected) {ε : ℝ≥0}
+    (hLB : G.DiagLB ε) {df dw : ℝ} (hSG : G.SubGaussian df dw) (hdfw : df < dw) :
+    G.LocalPoissonEst dw df := by
+  obtain ⟨hdf, hdw, c₁, c₂, c₃, c₄, h1, h2, h3, h4, h⟩ := hSG
+  obtain ⟨C, H⟩ := localPoissonEst_uniform hdf hdw h1 h2 h3 h4 hLB.1 hdfw
+  exact ⟨C, H V G hconn hLB h⟩
+
+/-- Theorem C, first part, with a constant that depends only on the exponents and the
+constants in (LB) and (SG). -/
+theorem thmC_wBE_uniform {df dw c₁ c₂ c₃ c₄ : ℝ} (hdf : 0 < df) (hdw : 2 ≤ dw)
+    (h1 : 0 < c₁) (h2 : 0 < c₂) (h3 : 0 < c₃) (h4 : 0 < c₄) {ε : ℝ≥0} (hε : 0 < ε)
+    (hdfw : df < dw) :
+    ∃ C : ℝ, ∀ (V : Type) [DecidableEq V] (G : WeightedGraph V),
+      G.Connected → G.DiagLB ε → G.SubGaussianWith df dw c₁ c₂ c₃ c₄ → G.WeakBEWith dw (dw - df) C := by
+  obtain ⟨C₀, H₀⟩ := localPoissonEst_uniform hdf hdw h1 h2 h3 h4 hε hdfw
+  obtain ⟨C₁, H₁⟩ := temporalReg_uniform hdf hdw h1 h2 h3 h4 hε
+  exact ⟨_, fun V _ G hconn hLB hSG => G.wBEWith_of_poisson (by linarith) (sub_pos.mpr hdfw)
+    (H₀ V G hconn hLB hSG) (H₁ V G hconn hLB hSG)⟩
+
+/-- Theorem C, second part, with a constant that depends only on `p`, the exponents and the
+constants in (LB) and (SG). -/
+theorem thmC_weakMonotone_uniform {df dw c₁ c₂ c₃ c₄ : ℝ} (hdf : 0 < df) (hdw : 2 ≤ dw)
+    (h1 : 0 < c₁) (h2 : 0 < c₂) (h3 : 0 < c₃) (h4 : 0 < c₄) {ε : ℝ≥0} (hε : 0 < ε)
+    (hdfw : df < dw) {p : ℝ} (hp₁ : 1 ≤ p) (hp₂ : p ≤ 2) :
+    ∃ C : ℝ≥0, ∀ (V : Type) [DecidableEq V] (G : WeightedGraph V),
+      G.Connected → G.DiagLB ε → G.SubGaussianWith df dw c₁ c₂ c₃ c₄ →
+      WeakMonotoneWith G.m G.heatK p (beta p (dw - df) dw) C := by
+  obtain ⟨CB, HB⟩ := thmC_wBE_uniform hdf hdw h1 h2 h3 h4 hε hdfw
+  obtain ⟨C, H⟩ := thmB_weakMonotone_uniform hdf hdw h1 h2 h3 h4 hε (sub_pos.mpr hdfw)
+    (by linarith) CB hp₁ hp₂
+  exact ⟨C, fun V _ G hconn hLB hSG => H V G hconn hLB hSG (HB V G hconn hLB hSG)⟩
+
 /-- The sharp weak Bakry–Émery estimate in Theorem C. -/
 theorem wBE_strong_recurrence (hconn : G.Connected) {ε : ℝ≥0}
     (hLB : G.DiagLB ε) {df dw : ℝ} (hSG : G.SubGaussian df dw) (hdfw : df < dw) :
@@ -140,6 +181,6 @@ theorem thmC_weakMonotone_of_subGaussian (hconn : G.Connected) {ε : ℝ≥0}
     {p : ℝ} (hp₁ : 1 ≤ p) (hp₂ : p ≤ 2) :
     WeakMonotone G.m G.heatK p (beta p (dw-df) dw) :=
   G.thmC_weakMonotone hconn hLB hSG hdfw (G.localPoissonEst_of_subGaussian hconn hLB hSG hdfw)
-    (G.temporalReg_of_subGaussian hconn hLB hSG) hp₁ hp₂ (fun _ => rieszThorin_finite)
+    (G.temporalReg_of_subGaussian hconn hLB hSG) hp₁ hp₂
 
 end WeakMono.WeightedGraph

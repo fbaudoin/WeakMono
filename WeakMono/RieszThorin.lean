@@ -1,8 +1,8 @@
-import WeakMono.Basic
+import WeakMono.Basic.Averaging
 import Mathlib.Analysis.Complex.Hadamard
 
 /-!
-# Finite weighted interpolation
+# The Riesz–Thorin theorem on finite weighted spaces
 
 The real matrix is complexified at its two endpoint bounds. A finite
 analytic family of vectors then gives the weighted estimate from
@@ -221,8 +221,17 @@ private theorem norm_testPower_sq_of_re {x : ℝ} {z : ℂ} {q : ℝ} (hq : 0 < 
   norm_num
 
 set_option maxHeartbeats 1500000 in
-/-- The finite weighted Riesz–Thorin estimate used in the paper. -/
-theorem rieszThorin_finite : RieszThorinHyp := by
+/-- Riesz–Thorin between `L²` and `L^∞` for real linear maps between finite weighted spaces
+with nonnegative weights, with constant `2`. The factor accounts for complexification: the
+complexified operator has `L²` norm at most `A` and `L^∞` norm at most `2B`. Compare
+Grafakos, *Classical Fourier Analysis*, Theorem 1.3.4. -/
+theorem rieszThorin_finite :
+    ∀ (X Y : Type) [Fintype X] [Fintype Y] (μ : X → ℝ) (ν : Y → ℝ), (∀ x, 0 ≤ μ x) →
+      (∀ y, 0 ≤ ν y) → ∀ (T : (X → ℝ) →ₗ[ℝ] (Y → ℝ)) (A B : ℝ), 0 ≤ A → 0 ≤ B →
+        (∀ h, ∑ y, T h y ^ 2 * ν y ≤ A ^ 2 * ∑ x, h x ^ 2 * μ x) →
+        (∀ h M, 0 ≤ M → (∀ x, |h x| ≤ M) → ∀ y, 0 < ν y → |T h y| ≤ B * M) →
+        ∀ q : ℝ, 2 ≤ q → ∀ h, (∑ y, |T h y| ^ q * ν y) ^ (1 / q) ≤
+          2 * A ^ (2 / q) * B ^ (1 - 2 / q) * (∑ x, |h x| ^ q * μ x) ^ (1 / q) := by
   intro X Y _ _ μ ν hμ hν T A B hA hB h₂ hInf q hq f
   classical
   let H := ∑ x, |f x| ^ q * μ x
@@ -350,26 +359,5 @@ theorem rieszThorin_finite : RieszThorinHyp := by
   have hθsub : 1 - θ = 2 / q := by dsimp [θ]; ring
   rw [hθsub] at hinterp
   exact abs_pow_sub_mul_factor hS₀ hH hA hB hq hinterp
-
-section Applications
-
-variable {V : Type} [DecidableEq V] (G : WeightedGraph V)
-
-/-- The one-scale assertion of Theorem B. -/
-theorem thmB_propP_of_edgeSmoothing {dw κ : ℝ} (hdw : 2 ≤ dw) (hκ₀ : 0 < κ)
-    (hκ : κ < dw) (hES : G.EdgeSmoothing (κ / dw)) {p : ℝ}
-    (hp₁ : 1 ≤ p) (hp₂ : p ≤ 2) :
-    PropP G.m G.heatK p (beta p κ dw) :=
-  G.thmB_propP hdw hκ₀ hκ hES hp₁ hp₂ rieszThorin_finite
-
-/-- The two-scale assertion of Theorem B. -/
-theorem thmB_weakMonotone (hconn : G.Connected) {ε : ℝ≥0} (hLB : G.DiagLB ε)
-    {df dw κ p : ℝ} (hSG : G.SubGaussian df dw) (hκ₀ : 0 < κ) (hκ : κ < dw)
-    (hwBE : G.WeakBE dw κ) (hp₁ : 1 ≤ p) (hp₂ : p ≤ 2) :
-    WeakMonotone G.m G.heatK p (beta p κ dw) :=
-  G.heat_weakMonotone_beta hconn hLB hSG hSG.2.1 hκ₀ hκ hwBE hp₁ hp₂
-    (fun _ => rieszThorin_finite)
-
-end Applications
 
 end WeakMono.WeightedGraph
