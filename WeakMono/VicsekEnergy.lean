@@ -138,12 +138,12 @@ private theorem sum_cells_one {β : Type*} [AddCommMonoid β] (F : Cell → β) 
 
 private theorem step_center_corner (d : Bool × Bool) : step (1,1) (corner 1 d) := by
   obtain ⟨a,b⟩ := d
-  cases a <;> cases b <;> simp [step,corner] <;> omega
+  cases a <;> cases b <;> simp [step,corner]
 
 private theorem step_corner_corner (a b : Bool × Bool) : ¬ step (corner 1 a) (corner 1 b) := by
   rcases a with ⟨a₁,a₂⟩
   rcases b with ⟨b₁,b₂⟩
-  cases a₁ <;> cases a₂ <;> cases b₁ <;> cases b₂ <;> simp [step,corner] <;> omega
+  cases a₁ <;> cases a₂ <;> cases b₁ <;> cases b₂ <;> simp [step,corner]
 
 private theorem gate_center_corner (m : ℕ) (d : Bool × Bool) : gate m (1,1) (corner 1 d) = corner m d := by
   obtain ⟨a,b⟩ := d

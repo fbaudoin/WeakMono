@@ -1,6 +1,6 @@
 import WeakMono.CayleyLower
 import WeakMono.ReversibleMoment
-import WeakMono.Interpolation
+import WeakMono.Basic
 
 /-! The L¹ gradient bound and critical exponents on polynomial-growth Cayley graphs. -/
 
@@ -12,6 +12,7 @@ namespace WeakMono
 
 variable {V : Type} [DecidableEq V]
 
+omit [DecidableEq V] in
 private theorem sum_abs_le_card_l2 {F U : Finset V} (hU : U⊆F) {f : V → ℝ}
     (hf : SupportedOn f F) : ∑ z ∈ U,|f z|≤√(U.card:ℝ)*l2Norm f := by
   apply le_of_sq_le_sq _ (mul_nonneg (Real.sqrt_nonneg _) (l2Norm_nonneg _))
@@ -234,10 +235,8 @@ theorem weakMonotone (hconn : (graph S hS1 hSs).Connected) {D : ℝ} (hD : 1≤D
   have hD' : 0<D := by linarith
   have hSG := subGaussian S hS1 hSs hne hconn hD' hV
   have hBE := weakBE_one S hS1 hSs hne hconn hD' hV
-  have hRT : 1<p → p≤2 → WeightedGraph.RieszThorinHyp := fun _ _ => WeightedGraph.rieszThorin_finite
-  have hNP : 2<p → WeightedGraph.NPSSBound p := fun h => WeightedGraph.npssBound_real h
-  obtain ⟨h₁,h₂,h₃,h₄⟩ := WeightedGraph.cayley_WM S hS1 hSs hne hconn hSG hBE hp hRT hNP
-  exact ⟨h₁,h₂,h₃,h₄,WeightedGraph.cayley_ball_twoScale S hS1 hSs hne hconn hSG hBE hp hRT hNP⟩
+  obtain ⟨h₁,h₂,h₃,h₄⟩ := WeightedGraph.cayley_WM S hS1 hSs hne hconn hSG hBE hp
+  exact ⟨h₁,h₂,h₃,h₄,WeightedGraph.cayley_ball_twoScale S hS1 hSs hne hconn hSG hBE hp⟩
 
 end Cayley
 

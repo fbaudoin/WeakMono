@@ -159,15 +159,17 @@ private theorem VB_zero (hconn : G.Connected) (x : V) : G.VB 0 x = G.m x := by
     exact eq_comm
   simp [VB, hball]
 
-private theorem Xfun_two_of_subGaussian {ε : ℝ≥0} (hLB : G.DiagLB ε) {df dw : ℝ}
-    (hSG : G.SubGaussian df dw) : ∃ K : ℝ, 0 < K ∧ ∀ (r : ℝ), 1 ≤ r → ∀ f : V → ℝ,
+private theorem Xfun_two_uniform {df dw c₃ c₄ : ℝ} (hdf : 0 < df) (hdw2 : 2 ≤ dw)
+    (h3 : 0 < c₃) (h4 : 0 < c₄) {ε : ℝ≥0} (hε : 0 < ε) :
+    ∃ K : ℝ, 0 < K ∧ ∀ (V : Type) [DecidableEq V] (G : WeightedGraph V) (c₁ c₂ : ℝ),
+      G.DiagLB ε → G.SubGaussianWith df dw c₁ c₂ c₃ c₄ → ∀ (r : ℝ), 1 ≤ r → ∀ f : V → ℝ,
       ∀ E : ℝ, 0 ≤ E → G.NH 2 1 f ^ (2 : ℝ) ≤ ENNReal.ofReal E →
         G.Xfun 2 r f ≤ ENNReal.ofReal (K * r^(dw+df) * E) := by
-  obtain ⟨c,hc,hX⟩ := G.Xfun_le_NH_two_mul hLB hSG
-  have hdw : 0 < dw := by linarith [hSG.2.1]
-  have hdf := hSG.1
+  obtain ⟨c,hc,hX'⟩ := Xfun_le_NH_two_mul_uniform hdf hdw2 h3 h4 hε
+  have hdw : 0 < dw := by linarith
   refine ⟨4*2^(df/dw)/c,by positivity,?_⟩
-  intro r hr f E hE henergy
+  intro V _ G c₁ c₂ hLB hSG r hr f E hE henergy
+  have hX := hX' V G c₁ c₂ hLB hSG
   have hr' : 0 < r := by linarith
   have hp : 1 ≤ r^dw := Real.one_le_rpow hr hdw.le
   let n := ⌈r^dw⌉₊
@@ -219,16 +221,19 @@ namespace WeakMono.WeightedGraph
 variable {V : Type} [DecidableEq V] (G : WeightedGraph V)
 
 /-- The sub-Gaussian point-resistance upper bound in voltage form. Here `E`
-bounds the directed energy, which counts both orientations of each edge. -/
-theorem point_resistance_upper_general_of_subGaussian (hconn : G.Connected) {ε : ℝ≥0}
-    (hLB : G.DiagLB ε) {df dw : ℝ} (hSG : G.SubGaussian df dw) (hdfw : df < dw) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (f : V → ℝ), ∀ E : ℝ, 0 ≤ E →
+bounds the directed energy, which counts both orientations of each edge. The
+constant depends only on the exponents and the constants in (LB) and (SG). -/
+theorem point_resistance_upper_uniform {df dw c₁ c₂ c₃ c₄ : ℝ} (hdf : 0 < df) (hdw : 2 ≤ dw)
+    (h1 : 0 < c₁) (h2 : 0 < c₂) (h3 : 0 < c₃) (h4 : 0 < c₄) {ε : ℝ≥0} (hε : 0 < ε)
+    (hdfw : df < dw) :
+    ∃ C : ℝ, 0 < C ∧ ∀ (V : Type) [DecidableEq V] (G : WeightedGraph V),
+      G.Connected → G.DiagLB ε → G.SubGaussianWith df dw c₁ c₂ c₃ c₄ →
+      ∀ (f : V → ℝ), ∀ E : ℝ, 0 ≤ E →
       G.NH 2 1 f ^ (2 : ℝ) ≤ ENNReal.ofReal E → ∀ x y,
         (f x - f y)^2 ≤ C * (G.dist x y : ℝ)^(dw-df) * E := by
-  obtain ⟨K,hK,hpair⟩ := G.Xfun_two_of_subGaussian hLB hSG
-  obtain ⟨m₀,hm₀,hm⟩ := G.mass_lower_of_SG hLB hSG
-  obtain ⟨cV,_,hcV,hV⟩ := G.volGrowth_of_SG hLB hSG
-  have hdf := hSG.1
+  obtain ⟨K,hK,hpair'⟩ := Xfun_two_uniform hdf hdw h3 h4 hε
+  obtain ⟨m₀,hm₀,hm'⟩ := mass_lower_uniform (df := df) hdw h1 hε
+  obtain ⟨cV,hcV,hV'⟩ := vol_lower_uniform hdf hdw h1 h2 h3 h4 hε
   have hm₀' : 0 < (m₀ : ℝ) := by exact_mod_cast hm₀
   have hcV' : 0 < (cV : ℝ) := by exact_mod_cast hcV
   let ν : ℝ := min (m₀ : ℝ) (cV/(3 : ℝ)^df)
@@ -246,9 +251,13 @@ theorem point_resistance_upper_general_of_subGaussian (hconn : G.Connected) {ε 
     dsimp only [A]
     field_simp [show 1-η ≠ 0 by linarith]
     ring
-  refine ⟨(2*A+B)^2, by positivity, fun f E hE henergy x y => ?_⟩
+  refine ⟨(2*A+B)^2, by positivity, ?_⟩
+  intro V _ G hconn hLB hSG f E hE henergy x y
+  have hpair := hpair' V G c₁ c₂ hLB hSG
+  have hm := hm' V G c₂ c₃ c₄ hLB hSG
+  have hV := hV' V G hLB hSG
   have hVlower (s : ℕ) (hs : 1 ≤ s) (z : V) : (cV : ℝ) * (s : ℝ)^df ≤ G.VB s z := by
-    have hv := (hV z (s : ℝ) (by exact_mod_cast hs)).1
+    have hv := hV z (s : ℝ) (by exact_mod_cast hs)
     rw [G.Vol_eq_ofReal_VB hconn, ← ENNReal.ofReal_coe_nnreal,
       ← ENNReal.ofReal_mul (by positivity)] at hv
     exact (ENNReal.ofReal_le_ofReal_iff (G.VB_pos hconn s z).le).mp hv
@@ -373,13 +382,14 @@ theorem point_resistance_upper_general_of_subGaussian (hconn : G.Connected) {ε 
       change _ = (2*A+B)^2 * (r : ℝ)^(dw-df) * E
       rw [show θ*2 = dw-df by dsimp [θ]; ring]
 
-/-- The finite-support form of the point-resistance estimate. -/
-theorem point_resistance_upper_of_subGaussian (hconn : G.Connected) {ε : ℝ≥0}
+/-- The point-resistance upper bound on a fixed graph. -/
+theorem point_resistance_upper_general_of_subGaussian (hconn : G.Connected) {ε : ℝ≥0}
     (hLB : G.DiagLB ε) {df dw : ℝ} (hSG : G.SubGaussian df dw) (hdfw : df < dw) :
-    ∃ C : ℝ, 0 < C ∧ ∀ (f : V → ℝ), (Function.support f).Finite → ∀ E : ℝ, 0 ≤ E →
+    ∃ C : ℝ, 0 < C ∧ ∀ (f : V → ℝ), ∀ E : ℝ, 0 ≤ E →
       G.NH 2 1 f ^ (2 : ℝ) ≤ ENNReal.ofReal E → ∀ x y,
-        (f x-f y)^2 ≤ C*(G.dist x y : ℝ)^(dw-df)*E := by
-  obtain ⟨C,hC,h⟩ := G.point_resistance_upper_general_of_subGaussian hconn hLB hSG hdfw
-  exact ⟨C,hC,fun f _ => h f⟩
+        (f x - f y)^2 ≤ C * (G.dist x y : ℝ)^(dw-df) * E := by
+  obtain ⟨hdf, hdw, c₁, c₂, c₃, c₄, h1, h2, h3, h4, h⟩ := hSG
+  obtain ⟨C, hC, H⟩ := point_resistance_upper_uniform hdf hdw h1 h2 h3 h4 hLB.1 hdfw
+  exact ⟨C, hC, H V G hconn hLB h⟩
 
 end WeakMono.WeightedGraph

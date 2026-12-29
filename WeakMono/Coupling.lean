@@ -10,6 +10,7 @@ namespace WeakMono.WeightedGraph
 
 variable {V : Type} [DecidableEq V] (G : WeightedGraph V)
 
+omit [DecidableEq V] in
 /-- The Markov operator semigroup on arbitrary real functions. -/
 theorem Pn_add_apply (n k : ℕ) (f : V → ℝ) :
     G.Pn (n+k) f=G.Pn n (G.Pn k f) := by
@@ -196,7 +197,7 @@ private theorem coupling_pair (hconn : G.Connected) {a C K R : ℝ} (ha : 0 < a)
           (add_le_add_left h _) (by norm_num)) hKR.le
       _ = (1-a+4*C/K)+(a+2/K)*(d/R) := by
         field_simp [show K≠0 by linarith,hR.ne']
-        <;> ring
+        ring
       _ ≤ (1-a/2)+(2*(1-a/2))*(d/R) :=
         add_le_add (by linarith) (mul_le_mul_of_nonneg_right h1 (by positivity))
       _ = _ := by ring
@@ -238,12 +239,14 @@ private theorem multiscaleTime_bound {dw K : ℝ} (hdw : 2≤dw) (hK : 4≤K) (k
     have hh := add_le_add h0 (ih (K*R) hkr)
     nlinarith only [hh,mul_le_mul_of_nonneg_left h1 hM]
 
-/-- Proposition 5.1, with the exponent obtained from overlap and first
-moments of the sub-Gaussian kernel. -/
-theorem exists_wBE_le_one_of_subGaussian (hconn : G.Connected) {ε : ℝ≥0}
-    (hLB : G.DiagLB ε) {df dw : ℝ} (hSG : G.SubGaussian df dw) :
-    ∃ κ : ℝ, 0<κ ∧ κ≤1 ∧ κ<dw ∧ G.WeakBE dw κ := by
-  obtain ⟨a,C,ha,ha',hC,hscale⟩ := G.coupling_scale_bounds hconn hLB hSG
+/-- Proposition 5.1. The exponent `κ` and the constant in (wBE(κ)) are chosen before the graph:
+they depend only on `d_f`, `d_w` and the constants in (LB) and (SG). The proof iterates a
+coupling obtained from the overlap and the first moments of the kernel. -/
+theorem exists_wBE_uniform {df dw c₁ c₂ c₃ c₄ : ℝ} (hdf : 0<df) (hdw2 : 2≤dw) (h1 : 0<c₁)
+    (h2 : 0<c₂) (h3 : 0<c₃) (h4 : 0<c₄) {ε : ℝ≥0} (hε : 0<ε) :
+    ∃ κ C : ℝ, 0<κ ∧ κ≤1 ∧ κ<dw ∧ ∀ (V : Type) [DecidableEq V] (G : WeightedGraph V),
+      G.Connected → G.DiagLB ε → G.SubGaussianWith df dw c₁ c₂ c₃ c₄ → G.WeakBEWith dw κ C := by
+  obtain ⟨a,C,ha,ha',hC,hscale'⟩ := coupling_scale_uniform hdf hdw2 h1 h2 h3 h4 hε
   let K := max 4 (8*C/a)
   let q := 1-a/2
   have hK : 4≤K := le_max_left _ _
@@ -261,7 +264,7 @@ theorem exists_wBE_le_one_of_subGaussian (hconn : G.Connected) {ε : ℝ≥0}
     have he : Real.log K*(-κ)=Real.log q := by
       dsimp only [κ]
       field_simp [(Real.log_pos hK').ne']
-      <;> ring
+
     rw [he,Real.exp_log hq]
   have hκ₁ : κ≤1 := by
     have H : K^(-(1:ℝ))≤q := by
@@ -271,12 +274,13 @@ theorem exists_wBE_le_one_of_subGaussian (hconn : G.Connected) {ε : ℝ≥0}
         _ ≤ q := hqhalf
     rw [← hqκ,Real.rpow_le_rpow_left_iff hK'] at H
     linarith
-  refine ⟨κ,hκ,hκ₁,by linarith [hSG.2.1],?_⟩
   let A : ℝ := 4*2^dw
   have hA : 0<A := by dsimp [A]; positivity
   let B : ℝ := (A^(1/dw)*K)^κ
   have hB : 0<B := by dsimp [B]; positivity
-  refine ⟨6*max 1 B,fun f M hf n hn x y => ?_⟩
+  refine ⟨κ,6*max 1 B,hκ,hκ₁,by linarith,?_⟩
+  intro V _ G hconn hLB hSG f M hf n hn x y
+  have hscale := hscale' V G hconn hLB hSG
   have hM : 0≤M := (abs_nonneg (f x)).trans (hf x)
   have hbase (g : V → ℝ) (hg : ∀ z, |g z|≤M) (u v : V) : |g u-g v|≤2*M := by
     exact (abs_sub _ _).trans (by linarith [hg u,hg v])
@@ -290,7 +294,7 @@ theorem exists_wBE_le_one_of_subGaussian (hconn : G.Connected) {ε : ℝ≥0}
     exact_mod_cast h
   have hd' : 0<d := by linarith
   have hn' : 0<(n:ℝ) := by exact_mod_cast hn
-  have hdw : 0<dw := by linarith [hSG.2.1]
+  have hdw : 0<dw := by linarith [hdw2]
   have hiter (k : ℕ) (R : ℝ) (hR : 1≤R) (g : V → ℝ) (hg : ∀ z, |g z|≤M) (u v : V) :
       |G.Pn (multiscaleTime dw K k R) g u-G.Pn (multiscaleTime dw K k R) g v| ≤
         (2*M*q^k)*(1+2*(G.dist u v:ℝ)/R) := by
@@ -313,7 +317,7 @@ theorem exists_wBE_le_one_of_subGaussian (hconn : G.Connected) {ε : ℝ≥0}
     have hP : K^k≤(K^k*d)^dw := by
       have h₁ : 1≤K^k*d := one_le_mul_of_one_le_of_one_le (one_le_pow₀ hK'.le) hd
       exact (le_mul_of_one_le_right (by positivity) hd).trans
-        ((Real.rpow_one _).symm.le.trans (Real.rpow_le_rpow_of_exponent_le h₁ (by linarith [hSG.2.1])))
+        ((Real.rpow_one _).symm.le.trans (Real.rpow_le_rpow_of_exponent_le h₁ (by linarith [hdw2])))
     exact ⟨k,(by rw [mul_comm A]; exact (div_lt_iff₀ hA).mp hk : (n:ℝ)<A*K^k).trans_le
       (mul_le_mul_of_nonneg_left hP hA.le)⟩
   let k := Nat.find hex
@@ -322,7 +326,7 @@ theorem exists_wBE_le_one_of_subGaussian (hconn : G.Connected) {ε : ℝ≥0}
     by_cases h : k=0
     · simp [j,h,multiscaleTime]
     · have hh := Nat.find_min hex (m := j) (by dsimp [j]; omega)
-      have h := (multiscaleTime_bound hSG.2.1 hK j d hd).trans
+      have h := (multiscaleTime_bound hdw2 hK j d hd).trans
         ((mul_le_mul_of_nonneg_left (sub_le_self _ (by positivity)) hA.le).trans (le_of_not_gt hh))
       exact_mod_cast h
   have hns : (n:ℝ)<A*(K^(j+1)*d)^dw := (Nat.find_spec hex).trans_le
@@ -369,6 +373,14 @@ theorem exists_wBE_le_one_of_subGaussian (hconn : G.Connected) {ε : ℝ≥0}
   · rw [min_eq_left (le_of_not_ge h),mul_one]
     exact (hbase _ (G.abs_Pn_le n f M hf) x y).trans
       (mul_le_mul_of_nonneg_right (by linarith [le_max_left (1:ℝ) B]) hM)
+
+/-- Proposition 5.1 on a fixed graph. -/
+theorem exists_wBE_le_one_of_subGaussian (hconn : G.Connected) {ε : ℝ≥0}
+    (hLB : G.DiagLB ε) {df dw : ℝ} (hSG : G.SubGaussian df dw) :
+    ∃ κ : ℝ, 0<κ ∧ κ≤1 ∧ κ<dw ∧ G.WeakBE dw κ := by
+  obtain ⟨hdf,hdw,c₁,c₂,c₃,c₄,h1,h2,h3,h4,h⟩ := hSG
+  obtain ⟨κ,C,hκ,hκ₁,hκw,H⟩ := exists_wBE_uniform hdf hdw h1 h2 h3 h4 hLB.1
+  exact ⟨κ,hκ,hκ₁,hκw,C,H V G hconn hLB h⟩
 
 /-- The sub-Gaussian implication with the heat walk dimension as the upper bound. -/
 theorem exists_wBE_of_subGaussian (hconn : G.Connected) {ε : ℝ≥0}

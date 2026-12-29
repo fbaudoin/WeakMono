@@ -156,7 +156,7 @@ theorem oscillation_to_corner (n : ℕ) (f : Cell → ℝ) {x y : Cell}
     have he : a=(0,0) := by simpa [DigitCells.cells_zero] using DigitCells.mem_cells.mpr ha
     subst a
     have h := square_root_scale_le 0 f (by simpa using hx) hy
-    simpa using h.trans (by simp only [pow_zero,mul_one,one_mul]; linarith [Real.sqrt_nonneg (energy 0 f)])
+    simpa using h.trans (by simp only [pow_zero,one_mul]; linarith [Real.sqrt_nonneg (energy 0 f)])
   | succ n ih =>
     have hx' : InCell (1+n) x := by simpa only [add_comm 1 n] using hx
     obtain ⟨t,u,ht,hu,rfl⟩ := (cell_split 1 n x).mp hx'

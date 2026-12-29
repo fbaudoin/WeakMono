@@ -29,7 +29,7 @@ theorem energy_firstLevel (n : ℕ) (f : Cell → ℝ) :
     energy (n+1) f = energy n (f ∘ join n (0,0)) +
       energy n (f ∘ join n (1,0)) + energy n (f ∘ join n (0,1)) := by
   rw [Nat.add_comm n 1,energy_split,anchors_one]
-  simp [pattern,add_assoc,add_comm,add_left_comm]
+  simp [pattern,add_comm,add_left_comm]
 
 theorem energy_eq_of_agree {n : ℕ} {f g : Cell → ℝ} (h : ∀ x, InCell n x → f x = g x) :
     energy n f = energy n g := by

@@ -18,12 +18,12 @@ def integerAnchor (a : ℕ × ℕ) : ℤ × ℤ := (a.1,a.2)
 /-- The centre of a unit square. -/
 def centre (a : ℤ × ℤ) : Point := ((a.1:ℝ)+1/2,(a.2:ℝ)+1/2)
 
-/-- Inverse of the similarity (z\mapsto (z+b)/3). -/
+/-- Inverse of the similarity `z ↦ (z+b)/3`. -/
 def inverseSimilarity (b : ℕ × ℕ) (z : Point) : Point :=
   (3*z.1-b.1,3*z.2-b.2)
 
 /-- The closed approximants in the unit square. The condition at level one
-selects the eight translations in the manuscript. -/
+selects the eight translations in the paper. -/
 def approximant : ℕ → Set Point
   | 0 => unitSquare (0,0)
   | n+1 => {z | ∃ b : ℕ × ℕ, Occupied 1 b ∧ inverseSimilarity b z∈approximant n}
@@ -73,7 +73,7 @@ private theorem mem_unitSquare_join (n : ℕ) (b u : ℕ × ℕ) (z : Point) :
     dilate (3^(n+1)) z ∈ unitSquare (integerAnchor (join n b u)) ↔
       dilate (3^n) (inverseSimilarity b z) ∈ unitSquare (integerAnchor u) := by
   simp only [dilate,unitSquare,integerAnchor,join,inverseSimilarity,Set.mem_prod,Set.mem_Icc,
-    Prod.fst,Prod.snd,Int.cast_natCast,Int.cast_add,Int.cast_mul,Int.cast_pow,Int.cast_ofNat,
+    Int.cast_natCast,Int.cast_add,Int.cast_mul,Int.cast_pow,Int.cast_ofNat,
     Nat.cast_add,Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat,pow_succ]
   constructor <;> rintro ⟨⟨h₁,h₂⟩,⟨h₃,h₄⟩⟩ <;> refine ⟨⟨?_,?_⟩,⟨?_,?_⟩⟩ <;> nlinarith only [h₁,h₂,h₃,h₄]
 
@@ -133,7 +133,7 @@ theorem eq_of_centre_mem_unitSquare {a b : ℤ × ℤ} (h : centre a∈unitSquar
     omega
   exact Prod.ext (H _ _ h.1.1 h.1.2) (H _ _ h.2.1 h.2.2)
 
-/-- The manuscript's unit-square criterion, including squares with arbitrary
+/-- The unit-square criterion of Example 8.5, including squares with arbitrary
 integer coordinates. Testing the centre is enough. -/
 theorem unitSquare_subset_preCarpet (a : ℤ × ℤ) :
     unitSquare a⊆preCarpet ↔ ∃ (n : ℕ) (u : ℕ × ℕ), Occupied n u ∧ integerAnchor u=a := by

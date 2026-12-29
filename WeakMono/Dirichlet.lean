@@ -31,10 +31,12 @@ noncomputable def lap : (V → ℝ) →ₗ[ℝ] (V → ℝ) where
 omit [DecidableEq V] in
 theorem lap_apply (u : V → ℝ) (x : V) : G.lap u x = u x - G.Pn 1 u x := rfl
 
+omit [DecidableEq V] in
 theorem lap_const (c : ℝ) : G.lap (fun _ => c) = 0 := by
   funext x
   simp [lap_apply, Pn, ← Finset.sum_mul, G.sum_trans_nbr]
 
+omit [DecidableEq V] in
 private theorem lap_eq_sum (u : V → ℝ) (x : V) :
     G.lap u x = ∑ z ∈ G.nbr x, (G.trans x z : ℝ) * (u x - u z) := by
   rw [lap_apply]

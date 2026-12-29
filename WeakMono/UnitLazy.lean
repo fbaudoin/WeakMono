@@ -25,6 +25,7 @@ variable {V : Type} [DecidableEq V] (U : UnitLazy V)
 /-- The non-loop degree. -/
 def degree (x : V) : ℕ := (U.neighbors x).card
 
+omit [DecidableEq V] in
 theorem degree_pos (x : V) : 0 < U.degree x := Finset.card_pos.mpr (U.neighbors_nonempty x)
 
 private noncomputable def conductance (x y : V) : ℝ≥0 :=
@@ -35,6 +36,7 @@ private theorem conductance_self (x : V) : U.conductance x x = U.degree x := by 
 private theorem conductance_of_ne {x y : V} (h : x ≠ y) :
     U.conductance x y = if U.simple.Adj x y then 1 else 0 := by simp [conductance,h]
 
+omit [DecidableEq V] in
 private theorem loop_excluded (x : V) : x ∉ U.neighbors x :=
   fun h => U.simple.loopless.irrefl x ((U.mem_neighbors x x).mp h)
 

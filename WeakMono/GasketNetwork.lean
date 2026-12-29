@@ -165,8 +165,6 @@ theorem graph_NH_energy (f : Cell → ℝ) :
   have he (i : Fin 3) : edgeTerm f (placeSide (anchorEmbed n a,i)) =
       ENNReal.ofReal ((f (side a i).1 - f (side a i).2)^2) := by
     rw [edgeTerm,ite_eq_left (show forward (placeSide (anchorEmbed n a,i)) from ⟨_,rfl⟩)]
-    change ENNReal.ofReal ((f (placeSide (anchorEmbed n a,i)).1.val -
-      f (placeSide (anchorEmbed n a,i)).2.val)^2) = _
     have h₁ : (placeSide (anchorEmbed n a,i)).1.val = (side a i).1 :=
       congrArg Prod.fst (placeSide_val (anchorEmbed n a,i))
     have h₂ : (placeSide (anchorEmbed n a,i)).2.val = (side a i).2 :=

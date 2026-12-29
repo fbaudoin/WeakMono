@@ -1,6 +1,5 @@
 import WeakMono.Basic
-import WeakMono.Certificates
-import WeakMono.Interpolation
+import WeakMono.CutoffBounds
 import WeakMono.Poisson
 import WeakMono.ReversibleMoment
 import WeakMono.Carpet
@@ -25,3 +24,8 @@ import WeakMono.Poincare
 import WeakMono.SupportedGN
 import WeakMono.BallPerimeter
 import WeakMono.PeriodicLine
+import WeakMono.CayleyInequalities
+import WeakMono.CayleyExamples
+import WeakMono.UniformInequalities
+import WeakMono.GraphInequalities
+import WeakMono.MainTheorems

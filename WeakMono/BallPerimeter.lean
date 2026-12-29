@@ -10,7 +10,7 @@ namespace WeakMono.WeightedGraph
 
 variable {V : Type} [DecidableEq V] (G : WeightedGraph V)
 
-/-- The normalized ball kernel in the manuscript. At time zero use the identity kernel. -/
+/-- The normalized ball kernel of Section 6.1. At time zero use the identity kernel. -/
 def ballAveraging (n : ℕ) (x y : V) : ℝ≥0∞ :=
   if n=0 then G.heatK 0 x y else if (G.dist x y:ℝ)≤n then (G.Vol x n)⁻¹ else 0
 
@@ -35,7 +35,7 @@ theorem Nfun_ballAveraging_eq {p : ℝ} (hp : 0<p) {n : ℕ} (hn : 1≤n) (f : V
   rw [Nfun_rpow_eq' G.m G.ballAveraging hp n f,G.Bfun_rpow_pair hp]
   refine tsum_congr fun x => tsum_congr fun y => ?_
   simp only [ballAveraging,show n≠0 by omega,ite_false]
-  split_ifs <;> simp [div_eq_mul_inv,mul_assoc,mul_left_comm,mul_comm]
+  split_ifs <;> simp [div_eq_mul_inv,mul_assoc,mul_comm]
 
 /-- Theorem D for the integer-time family, in the `WeakMonotone` interface. -/
 theorem ballAveraging_weakMonotone (hconn : G.Connected) {df p : ℝ} (hdf : 0<df)
@@ -63,7 +63,7 @@ private theorem ballKernel_perimeter_comparison (hconn : G.Connected) {df : ℝ}
         G.Per S≤C*kernelSetPerimeter G.m G.ballAveraging df S := by
   have hW := G.ballAveraging_weakMonotone hconn hdf hm hV (p := 1) le_rfl
   rw [show sigma 1 df=df by unfold sigma; ring] at hW
-  haveI := G.countable_of_connected hconn
+  have := G.countable_of_connected hconn
   obtain ⟨K,hK⟩ := kernelSetPerimeter_comparison G.m hW.propP
   obtain ⟨m₀,hm₀,hm⟩ := hm
   let C := (K:ℝ≥0∞)*A*2+B

@@ -63,6 +63,7 @@ namespace WeightedGraph
 
 variable (G : WeightedGraph V)
 
+omit [Countable V] in
 /-- Finite-support inequalities with one-step energy on the right extend
 to ℓ¹, even if the kernel on the left has unbounded column sums. -/
 theorem Nfun_one_le_NH_of_finite (k : ℕ → V → V → ℝ≥0∞) (j : ℕ) {K : ℝ≥0∞}
@@ -172,6 +173,23 @@ theorem ballAdmissible_one_iff_finite_perimeter {α : ℝ} :
     have h := G.Nfun_one_le_NH_of_finite (G.ballK r) 0 (ENNReal.mul_ne_top (by norm_num) hK) hfin f hf
     rw [← G.Bfun_eq_Nfun_ballK one_pos,G.NH_one one_pos] at h
     exact h.trans_eq (by push_cast; dsimp [K]; ring)
+
+/-- Proposition 7.8, last assertion, with the hypotheses of the paper: under (LB) and
+`(SG_{d_f,d_w})`, if finite sets `A_j` satisfy `m(A_j) → ∞` and `sup_j Per(A_j) < ∞`, then
+`α_1^H = d_f/d_w` and `α_1^B = d_f`, and both exponents are attained. -/
+theorem critical_one_of_bounded_perimeter {V : Type} [DecidableEq V] (G : WeightedGraph V)
+    (hconn : G.Connected) {ε : ℝ≥0} (hLB : G.DiagLB ε) {df dw : ℝ} (hSG : G.SubGaussian df dw)
+    (A : ℕ → Finset V)
+    (hA : Filter.Tendsto (fun j => ∑ x ∈ A j, (G.m x : ℝ)) Filter.atTop Filter.atTop)
+    (hPer : ⨆ j, G.Per (A j : Set V) < ⊤) :
+    PropP G.m G.heatK 1 (df / dw) ∧ G.critH 1 = df / dw ∧
+      G.BallAdmissible 1 df ∧ G.critB 1 = df := by
+  refine G.critical_one_of_bounded_gradient hconn hLB hSG A
+    (fun K => (hA.eventually_ge_atTop K).exists)
+    ⟨(2 * ⨆ j, G.Per (A j : Set V)).toReal, fun j => ?_⟩
+  rw [G.gradNorm_one_indicator,
+    ENNReal.ofReal_toReal (ENNReal.mul_ne_top (by norm_num) hPer.ne)]
+  exact mul_le_mul_right (le_iSup (fun j => G.Per (A j : Set V)) j) 2
 
 end WeightedGraph
 

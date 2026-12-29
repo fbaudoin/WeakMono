@@ -1,4 +1,5 @@
 import WeakMono.Martingale
+import WeakMono.Basic.PowerGraph
 
 /-!
 # Reversible-chain moment growth
@@ -400,8 +401,13 @@ private theorem NH_eq_ofReal_jumpNorm {p : ℝ} (hp : 0 < p) (n : ℕ) (g : W �
     ring
   exact ENNReal.rpow_left_injective hp.ne' hh.symm
 
-/-- The finite reversible-chain moment inequality used in Theorem A. -/
-theorem npssBound_real {p : ℝ} (hp : 2 < p) : NPSSBound p := by
+/-- The moment inequality of Naor, Peres, Schramm and Sheffield (Theorem 4.5 of the paper
+cited in the proof of Lemma 4.3), in graph language. A finite stationary reversible chain is
+a finite weighted graph with `c_{xy} = m(x)π(x,y)`, and its displacement moments are
+`𝒩_{p,n}(g)^p / m(W)`. -/
+theorem npssBound_real {p : ℝ} (hp : 2 < p) :
+    ∀ (W : Type) [Fintype W] [DecidableEq W] (G' : WeightedGraph W) (g : W → ℝ) (n : ℕ),
+      G'.NH p n g ≤ ENNReal.ofReal (16 * Real.sqrt (p * n)) * G'.NH p 1 g := by
   intro W _ _ H g n
   have hp₀ : 0 < p := by linarith
   rcases Nat.eq_zero_or_pos n with rfl | hn
@@ -414,25 +420,5 @@ theorem npssBound_real {p : ℝ} (hp : 2 < p) : NPSSBound p := by
   gcongr
   · exact H.pathNorm_nonneg _ _ _
   · norm_num
-
-end WeakMono.WeightedGraph
-
-namespace WeakMono.WeightedGraph
-
-open scoped NNReal ENNReal
-
-/-- The uniform two-scale conclusion of Theorem A for all finite `p ≥ 1`. -/
-theorem thmA_weakMonotone_all {p : ℝ} (hp : 1 ≤ p) (ε : ℝ≥0) :
-    ∃ C : ℝ≥0, ∀ (V : Type) [DecidableEq V] (G : WeightedGraph V), G.DiagLB ε →
-      ∀ (f : V → ℝ), MemEllp G.m p f → ∀ r s : ℕ, 1 ≤ s → s ≤ r →
-        (s : ℝ≥0∞) ^ (1 / min p 2) * G.NH p r f ≤ C * (r : ℝ≥0∞) ^ (1 / min p 2) * G.NH p s f :=
-  thmA_weakMonotone_uniform hp ε (fun h => npssBound_real h)
-
-/-- The uniform one-scale conclusion of Theorem A for all finite `p ≥ 1`. -/
-theorem thmA_propP_all {p : ℝ} (hp : 1 ≤ p) :
-    ∃ C : ℝ≥0, ∀ (V : Type) [DecidableEq V] (G : WeightedGraph V)
-      (α : ℝ), 1 / min p 2 ≤ α → ∀ (f : V → ℝ), MemEllp G.m p f → ∀ r : ℕ, 1 ≤ r →
-        G.NH p r f ≤ C * (r : ℝ≥0∞) ^ α * G.NH p 1 f :=
-  thmA_propP_uniform hp (fun h => npssBound_real h)
 
 end WeakMono.WeightedGraph

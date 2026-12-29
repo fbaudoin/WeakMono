@@ -417,13 +417,14 @@ private theorem heat_exponent {dw r t : ℝ} (hdw : 2 ≤ dw) (hr : 0 ≤ r) (ht
   field_simp
 
 /-- The sub-Gaussian profile of a first time difference at scale `2n`. -/
-theorem heatKernel_time_difference {ε : ℝ≥0} (hLB : G.DiagLB ε) {df dw : ℝ}
-    (hSG : G.SubGaussian df dw) : ∃ K c : ℝ, 0 < K ∧ 0 < c ∧
+theorem heatKernel_time_difference_uniform {df dw c₁ c₂ : ℝ} (hdf : 0 < df) (hdw : 2 ≤ dw)
+    (hc₁ : 0 < c₁) (hc₂ : 0 < c₂) {ε : ℝ≥0} (hε' : 0 < ε) :
+    ∃ K c : ℝ, 0 < K ∧ 0 < c ∧ ∀ (V : Type) [DecidableEq V] (G : WeightedGraph V)
+      (c₃ c₄ : ℝ), G.DiagLB ε → G.SubGaussianWith df dw c₁ c₂ c₃ c₄ →
     ∀ (n : ℕ), 6 ≤ n → ∀ x y,
       |(G.heatKernel (n+1) x y : ℝ) - G.heatKernel n x y| ≤
         K * (n : ℝ)^(-(df/dw)-1) *
           Real.exp (-c * ((G.dist x y : ℝ) / (n : ℝ)^(1/dw))^(dw/(dw-1))) := by
-  obtain ⟨hdf, hdw, c₁, c₂, c₃, c₄, hc₁, hc₂, _, _, hupper, _⟩ := hSG
   have hdw' : 0 < dw := by linarith
   have hdw1 : 0 < dw - 1 := by linarith
   let a := df/dw
@@ -431,13 +432,13 @@ theorem heatKernel_time_difference {ε : ℝ≥0} (hLB : G.DiagLB ε) {df dw : �
   have ha : 0 < a := div_pos hdf hdw'
   have hb : 0 < b := one_div_pos.mpr hdw1
   let B := c₁ * 6^a / ((ε : ℝ) / 6)^2
-  have hε : 0 < (ε : ℝ) := by exact_mod_cast hLB.1
+  have hε : 0 < (ε : ℝ) := by exact_mod_cast hε'
   have hB : 0 ≤ B := by dsimp [B]; positivity
+  refine ⟨2*c₁+B,c₂/(2*2^b),by positivity,by positivity,?_⟩
+  intro V _ G c₃ c₄ hLB ⟨hupper, _⟩ n hn x y
   have hdiag (k : ℕ) (hk : 1 ≤ k) (x : V) : (G.heatKernel k x x : ℝ) ≤ c₁*(k : ℝ)^(-a) := by
     have hp : (dw / (dw - 1) : ℝ) ≠ 0 := (div_pos hdw' hdw1).ne'
     simpa [G.dist_self', hp, a] using hupper k hk x x
-  refine ⟨2*c₁+B,c₂/(2*2^b),by positivity,by positivity,?_⟩
-  intro n hn x y
   have hn' : 0 < (n : ℝ) := by exact_mod_cast (show 0 < n by omega)
   let r := (G.dist x y : ℝ)
   have hr : 0 ≤ r := Nat.cast_nonneg _
@@ -475,19 +476,31 @@ theorem heatKernel_time_difference {ε : ℝ≥0} (hLB : G.DiagLB ε) {df dw : �
   rw [he] at h
   exact h
 
+/-- The first time difference on a fixed graph. -/
+theorem heatKernel_time_difference {ε : ℝ≥0} (hLB : G.DiagLB ε) {df dw : ℝ}
+    (hSG : G.SubGaussian df dw) : ∃ K c : ℝ, 0 < K ∧ 0 < c ∧
+    ∀ (n : ℕ), 6 ≤ n → ∀ x y,
+      |(G.heatKernel (n+1) x y : ℝ) - G.heatKernel n x y| ≤
+        K * (n : ℝ)^(-(df/dw)-1) *
+          Real.exp (-c * ((G.dist x y : ℝ) / (n : ℝ)^(1/dw))^(dw/(dw-1))) := by
+  obtain ⟨hdf, hdw, c₁, c₂, c₃, c₄, h1, h2, -, -, h⟩ := hSG
+  obtain ⟨K, c, hK, hc, H⟩ := heatKernel_time_difference_uniform hdf hdw h1 h2 hLB.1
+  exact ⟨K, c, hK, hc, H V G c₃ c₄ hLB h⟩
+
 end WeakMono.WeightedGraph
 
 namespace WeakMono.WeightedGraph
 
 variable {V : Type} [DecidableEq V] (G : WeightedGraph V)
 
-private theorem heatKernel_time_difference_le_dilated (hconn : G.Connected)
-    {ε : ℝ≥0} (hLB : G.DiagLB ε) {df dw : ℝ} (hSG : G.SubGaussian df dw) :
-    ∃ (C : ℝ) (A : ℕ), 0 < C ∧ ∀ (n : ℕ), 6 ≤ n → ∀ x y,
+private theorem heatKernel_time_difference_le_dilated {df dw c₁ c₂ c₃ c₄ : ℝ} (hdf : 0 < df)
+    (hdw : 2 ≤ dw) (h1 : 0 < c₁) (h2 : 0 < c₂) (hc₃ : 0 < c₃) (hc₄ : 0 < c₄) {ε : ℝ≥0}
+    (hε : 0 < ε) :
+    ∃ (C : ℝ) (A : ℕ), 0 < C ∧ ∀ (V : Type) [DecidableEq V] (G : WeightedGraph V),
+      G.Connected → G.DiagLB ε → G.SubGaussianWith df dw c₁ c₂ c₃ c₄ → ∀ (n : ℕ), 6 ≤ n → ∀ x y,
       |(G.heatKernel (n+1) x y : ℝ) - G.heatKernel n x y| ≤
         C / (n : ℝ) * ((G.heatKernel (A*n) x y : ℝ) + G.heatKernel (A*n+1) x y) := by
-  obtain ⟨K,c,hK,hc,hderiv⟩ := G.heatKernel_time_difference hLB hSG
-  obtain ⟨hdf, hdw, _, _, c₃, c₄, _, _, hc₃, hc₄, _, hlower⟩ := hSG
+  obtain ⟨K,c,hK,hc,hderiv'⟩ := heatKernel_time_difference_uniform hdf hdw h1 h2 hε
   have hw : 0 < dw := by linarith
   let a := df/dw
   let b := 1/(dw-1)
@@ -507,7 +520,9 @@ private theorem heatKernel_time_difference_le_dilated (hconn : G.Connected)
   let C := K * (A : ℝ)^a / c₃
   have hC : 0 < C := by dsimp [C]; positivity
   refine ⟨C,A,hC,?_⟩
-  intro n hn x y
+  intro V _ G hconn hLB hSG n hn x y
+  have hderiv := hderiv' V G c₃ c₄ hLB hSG
+  obtain ⟨_, hlower⟩ := hSG
   have hn' : 0 < (n : ℝ) := by exact_mod_cast (show 0 < n by omega)
   by_cases hdist : G.dist x y ≤ n+1
   · have hAn : n+1 ≤ A*n := by
@@ -561,11 +576,16 @@ theorem sum_transN_le_one (n : ℕ) (x : V) (S : Finset V) :
   rw [← he]
   exact Finset.sum_le_sum_of_subset_of_nonneg Finset.subset_union_right (by intros; positivity)
 
-/-- The temporal regularity estimate `(∞→∞)` of Proposition 5.5. -/
-theorem temporalReg_of_subGaussian (hconn : G.Connected) {ε : ℝ≥0}
-    (hLB : G.DiagLB ε) {df dw : ℝ} (hSG : G.SubGaussian df dw) : G.TemporalReg := by
-  obtain ⟨C,A,hC,hker⟩ := G.heatKernel_time_difference_le_dilated hconn hLB hSG
-  refine ⟨max 12 (2*C),fun f M hM n hn x => ?_⟩
+/-- The temporal regularity estimate `(∞→∞)` of Proposition 5.5. The constant depends only on
+the exponents and the constants in (LB) and (SG). -/
+theorem temporalReg_uniform {df dw c₁ c₂ c₃ c₄ : ℝ} (hdf : 0 < df) (hdw : 2 ≤ dw)
+    (h1 : 0 < c₁) (h2 : 0 < c₂) (h3 : 0 < c₃) (h4 : 0 < c₄) {ε : ℝ≥0} (hε : 0 < ε) :
+    ∃ C : ℝ, ∀ (V : Type) [DecidableEq V] (G : WeightedGraph V),
+      G.Connected → G.DiagLB ε → G.SubGaussianWith df dw c₁ c₂ c₃ c₄ → G.TemporalRegWith C := by
+  obtain ⟨C,A,hC,hker'⟩ := heatKernel_time_difference_le_dilated hdf hdw h1 h2 h3 h4 hε
+  refine ⟨max 12 (2*C),?_⟩
+  intro V _ G hconn hLB hSG f M hM n hn x
+  have hker := hker' V G hconn hLB hSG
   have hn' : 0 < (n : ℝ) := by exact_mod_cast hn
   have hM' : 0 ≤ M := (abs_nonneg _).trans (hM x)
   by_cases h6 : 6 ≤ n
@@ -607,6 +627,13 @@ theorem temporalReg_of_subGaussian (hconn : G.Connected) {ε : ℝ≥0}
       _ ≤ 2*M := by linarith [G.abs_Pn_le n f M hM x, G.abs_Pn_le (n+1) f M hM x]
       _ ≤ (12 : ℝ)/n*M := mul_le_mul_of_nonneg_right h12 hM'
       _ ≤ _ := by gcongr; exact le_max_left _ _
+
+/-- The temporal regularity estimate on a fixed graph. -/
+theorem temporalReg_of_subGaussian (hconn : G.Connected) {ε : ℝ≥0}
+    (hLB : G.DiagLB ε) {df dw : ℝ} (hSG : G.SubGaussian df dw) : G.TemporalReg := by
+  obtain ⟨hdf, hdw, c₁, c₂, c₃, c₄, h1, h2, h3, h4, h⟩ := hSG
+  obtain ⟨C, H⟩ := temporalReg_uniform hdf hdw h1 h2 h3 h4 hLB.1
+  exact ⟨C, H V G hconn hLB h⟩
 
 /-- The sub-Gaussian temporal profile at every positive integer time. -/
 theorem heatKernel_time_difference_all (hconn : G.Connected) {ε : ℝ≥0}

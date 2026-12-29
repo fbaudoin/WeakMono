@@ -1,4 +1,4 @@
-import WeakMono.Interpolation
+import WeakMono.Basic
 import Mathlib.Analysis.Normed.Group.Tannery
 
 /-!
@@ -63,7 +63,7 @@ theorem tsum_pairDifference {p : ℝ} (hp : 0<p) (j : ℕ) (f : V → ℝ) :
   rw [NH, Nfun, ← ENNReal.rpow_mul, one_div_mul_cancel hp.ne', ENNReal.rpow_one, tsum_prod']
   refine tsum_congr fun u => tsum_congr fun v => ?_
   rw [pairWeight, ← G.heatKernel_mul_m, ENNReal.coe_mul]
-  simp only [heatK, Prod.fst, Prod.snd]
+  simp only [heatK]
   ac_rfl
 
 private theorem mul_le_rpow_add {p q : ℝ} (hpq : p.HolderConjugate q) (a b : ℝ≥0∞) :
@@ -171,7 +171,7 @@ def restrictPair (F : Finset V) (H : V → V → ℝ) (a b : V) : ℝ :=
 theorem restrictPair_supported (F : Finset V) (H : V → V → ℝ) (a b : V)
     (h : restrictPair F H a b≠0) : a∈F ∧ b∈F := by
   by_contra hn
-  exact h (if_neg hn)
+  exact h (ite_eq_right hn)
 
 theorem restrictPair_antisymm (F : Finset V) {H : V → V → ℝ}
     (hH : ∀ a b, H b a = -H a b) (a b : V) :
@@ -196,7 +196,7 @@ theorem bridgeT_restrictPair_eq (n s : ℕ) (H : V → V → ℝ) (v : V × V) {
     Finset.sum_congr rfl fun b hb => ?_
   have hki : k*s≤n*s := Nat.mul_le_mul_right _ (Finset.mem_range.mp hk).le
   have hkj : (n-1-k)*s≤n*s := Nat.mul_le_mul_right _ (by omega)
-  rw [restrictPair, if_pos ⟨G.mem_nbhd_of_reach hu hki ha,G.mem_nbhd_of_reach hv hkj hb⟩]
+  rw [restrictPair, ite_eq_left ⟨G.mem_nbhd_of_reach hu hki ha,G.mem_nbhd_of_reach hv hkj hb⟩]
 
 private theorem pairIntegral_norm_eq (j : ℕ) (u : V × V) (z : ℝ) :
     ENNReal.ofReal |z*G.nu j u.1 u.2| = G.pairWeight j u * ENNReal.ofReal |z| := by
@@ -260,7 +260,7 @@ theorem bridge_identity_full (n s : ℕ) {p : ℝ} (hp : 1≤p) (f : V → ℝ)
   have hP : (∑' u, P u)≠⊤ := G.pairProduct_finite (n*s) hp H hH f hf
   have hQ : (∑' u, Q u)≠⊤ := by
     dsimp only [Q]
-    rw [Summable.tsum_finsetSum (fun _ _ => ENNReal.summable)]
+    rw [Summable.tsum_finsetSum (fun _ _ => CompleteLattice.summable)]
     apply ENNReal.sum_ne_top.mpr
     intro k hk
     have hTime : k*s+s+(n-1-k)*s=n*s := by
@@ -299,7 +299,7 @@ theorem bridge_identity_full (n s : ℕ) {p : ℝ} (hp : 1≤p) (f : V → ℝ)
         hF (by simp : u.2∈({u.1,u.2} : Finset V))]
     · refine Eventually.of_forall fun F u => ?_
       simpa only [Real.norm_eq_abs, ENNReal.toReal_ofReal (abs_nonneg _)] using
-        ENNReal.toReal_mono (ENNReal.ne_top_of_tsum_ne_top hP u) (hL _ (abs_restrictPair_le F H) u)
+        ENNReal.toReal_mono (ne_top_of_tsum_ne_top hP u) (hL _ (abs_restrictPair_le F H) u)
   have hr : Tendsto (fun F => ∑' u,R F u) atTop
       (𝓝 (∑' u : V × V,(f u.1-f u.2)*G.bridgeT n s H u.1 u.2*G.nu s u.1 u.2)) := by
     apply tendsto_tsum_of_dominated_convergence (ENNReal.summable_toReal hQ)
@@ -308,7 +308,7 @@ theorem bridge_identity_full (n s : ℕ) {p : ℝ} (hp : 1≤p) (f : V → ℝ)
       filter_upwards [eventually_ge_atTop (G.nbhd (n*s) ({u.1,u.2} : Finset V))] with F hF
       have hb (a b : V) (ha : a∈G.nbhd (n*s) ({u.1,u.2} : Finset V))
           (hb : b∈G.nbhd (n*s) ({u.1,u.2} : Finset V)) : restrictPair F H a b = H a b :=
-        if_pos ⟨hF ha,hF hb⟩
+        ite_eq_left ⟨hF ha,hF hb⟩
       have ht : G.bridgeT n s (restrictPair F H) u.1 u.2 = G.bridgeT n s H u.1 u.2 := by
         rw [G.bridgeT_eq_sum, G.bridgeT_eq_sum]
         refine Finset.sum_congr rfl fun k hk => Finset.sum_congr rfl fun a ha =>
@@ -319,13 +319,14 @@ theorem bridge_identity_full (n s : ℕ) {p : ℝ} (hp : 1≤p) (f : V → ℝ)
       simp [R, ht]
     · refine Eventually.of_forall fun F u => ?_
       simpa only [Real.norm_eq_abs, ENNReal.toReal_ofReal (abs_nonneg _)] using
-        ENNReal.toReal_mono (ENNReal.ne_top_of_tsum_ne_top hQ u) (hR _ (abs_restrictPair_le F H) u)
+        ENNReal.toReal_mono (ne_top_of_tsum_ne_top hQ u) (hR _ (abs_restrictPair_le F H) u)
   exact tendsto_nhds_unique hl (hr.congr fun F => (hFin F).symm)
 
 /-- The weighted pair norm, with its possible infinite value. -/
 def pairNorm (w : V × V → ℝ≥0∞) (q : ℝ) (J : V → V → ℝ) : ℝ≥0∞ :=
   (∑' u : V × V, ENNReal.ofReal |J u.1 u.2|^q * w u)^(1/q)
 
+omit [DecidableEq V] in
 private theorem ofReal_finsetPairNorm (q : ℝ) (hq : 0<q) (F : Finset V) (w : V × V → ℝ)
     (hw : ∀ u, 0≤w u) (J : V → V → ℝ) :
     ENNReal.ofReal ((∑ a ∈ F, ∑ b ∈ F, |J a b|^q * w (a,b))^(1/q)) =
@@ -416,7 +417,7 @@ theorem bridge_Lq_full {dw κ : ℝ} (hdw : 2≤dw) (hκ0 : 0<κ) (hκ : κ<dw)
         G.pairWeight s u) q (G.bridgeT n s J)≤
         ENNReal.ofReal (2*Real.sqrt n^(2/q)*(C*(n:ℝ)^(1-κ/dw))^(1-2/q))*
           pairNorm (G.pairWeight (n*s)) q J := by
-  obtain ⟨C,hC,h⟩ := G.bridge_Lq_s hdw hκ0 hκ hBE rieszThorin_finite
+  obtain ⟨C,hC,h⟩ := G.bridge_Lq_s hdw hκ0 hκ hBE
   refine ⟨C,hC,fun n s hn hs J hJ q hq => ?_⟩
   let wt (u : V × V) : ℝ := 1 + ((G.dist u.1 u.2 : ℝ)/(s:ℝ)^(1/dw))^κ
   let z (u : V × V) : ℝ := (G.m u.1 : ℝ)*G.transN (n*s) u.1 u.2
@@ -574,7 +575,7 @@ theorem bridge_Linfty_contraction (n s : ℕ) (H : V → V → ℝ) (M : ℝ) (h
       simpa only [htime] using hH
     _ = _ := by simp
 
-/-- Every single-split bridge is a contraction on weighted (L^q). -/
+/-- Every single-split bridge is a contraction on weighted `L^q`. -/
 theorem bridgeTerm_pairNorm_le (i s j : ℕ) {q : ℝ} (hq : 1≤q) (H : V → V → ℝ) :
     pairNorm (G.pairWeight s) q (G.bridgeTerm i j H)≤pairNorm (G.pairWeight (i+s+j)) q H := by
   have hq0 : 0<q := by linarith
@@ -598,6 +599,7 @@ theorem bridgeTerm_pairNorm_le (i s j : ℕ) {q : ℝ} (hq : 1≤q) (H : V → V
       simp_rw [ENNReal.tsum_mul_right,G.tsum_bridgeWeight_middle]
       exact tsum_congr fun a => mul_comm _ _
 
+omit [DecidableEq V] in
 private theorem pairNorm_add_le (w : V × V → ℝ≥0∞) {q : ℝ} (hq : 1≤q) (H J : V → V → ℝ) :
     pairNorm w q (fun a b => H a b+J a b)≤pairNorm w q H+pairNorm w q J := by
   simp only [pairNorm,tsum_prod']

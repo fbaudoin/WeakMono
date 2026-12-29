@@ -256,7 +256,7 @@ theorem resistance_growth_of_subGaussian (hconn : G.Connected) {ε : ℝ≥0} (h
       rw [mul_assoc]
       exact mul_le_mul_of_nonneg_left hp hA.le
 
-/-- The directed conductance sum with the electrical factor (1/2). -/
+/-- The directed conductance sum with the electrical factor `1/2`. -/
 theorem electricalEnergy_eq (f : V → ℝ) :
     G.electricalEnergy f=(2:ℝ≥0∞)⁻¹*∑' x,∑' y,
       (G.c x y:ℝ≥0∞)*ENNReal.ofReal |f x-f y|^(2:ℝ) := by

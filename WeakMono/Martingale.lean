@@ -1,4 +1,4 @@
-import WeakMono.Basic
+import WeakMono.Basic.Averaging
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 
 /-!

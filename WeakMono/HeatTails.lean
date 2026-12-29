@@ -17,22 +17,26 @@ def outside (φ : V → ℝ) (r : ℝ) (f : V → ℝ) (x : V) : ℝ :=
 def inside (φ : V → ℝ) (r : ℝ) (f : V → ℝ) (x : V) : ℝ :=
   if φ x≤r then f x else 0
 
+omit [DecidableEq V] in
 theorem SupportedOn.outside {F : Finset V} {f : V → ℝ} (hf : SupportedOn f F) (φ : V → ℝ) (r : ℝ) :
     SupportedOn (outside φ r f) F := by
   intro x hx
   exact hf x (fun h => hx (show WeakMono.outside φ r f x=0 by unfold WeakMono.outside; rw [h,ite_self]))
 
+omit [DecidableEq V] in
 theorem SupportedOn.inside {F : Finset V} {f : V → ℝ} (hf : SupportedOn f F) (φ : V → ℝ) (r : ℝ) :
     SupportedOn (inside φ r f) F := by
   intro x hx
   exact hf x (fun h => hx (show WeakMono.inside φ r f x=0 by unfold WeakMono.inside; rw [h,ite_self]))
 
+omit [DecidableEq V] in
 theorem outside_add (φ : V → ℝ) (r : ℝ) (f g : V → ℝ) :
     outside φ r (f+g)=outside φ r f+outside φ r g := by
   funext x
   simp only [outside,Pi.add_apply,ite_add_ite]
   simp
 
+omit [DecidableEq V] in
 theorem inside_add_outside (φ : V → ℝ) (r : ℝ) (f : V → ℝ) :
     inside φ r f+outside φ r f=f := by
   funext x
@@ -43,6 +47,7 @@ namespace WeightedGraph
 
 variable (G : WeightedGraph V)
 
+omit [DecidableEq V] in
 theorem Pn_add_functions (n : ℕ) (f g : V → ℝ) : G.Pn n (f+g)=G.Pn n f+G.Pn n g := by
   induction n with
   | zero => rfl
@@ -50,6 +55,7 @@ theorem Pn_add_functions (n : ℕ) (f g : V → ℝ) : G.Pn n (f+g)=G.Pn n f+G.P
     funext x
     simp [Pn,ih,mul_add,Finset.sum_add_distrib]
 
+omit [DecidableEq V] in
 theorem Pn_sub_functions (n : ℕ) (f g : V → ℝ) : G.Pn n (f-g)=G.Pn n f-G.Pn n g := by
   induction n with
   | zero => rfl
